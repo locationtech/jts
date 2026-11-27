@@ -132,12 +132,6 @@
                 <artifactId>ojdbc8</artifactId>
                 <version>19.10.0.0</version>
             </dependency>
-            <dependency>
-                <groupId>org.apache.commons</groupId>
-                <artifactId>commons-csv</artifactId>
-                <version>1.7</version>
-                <scope>test</scope>
-            </dependency>
         </dependencies>
     </dependencyManagement>
 
