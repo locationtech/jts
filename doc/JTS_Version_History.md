@@ -21,6 +21,10 @@ Distributions for older JTS versions can be obtained at the
 
 *Release Date: TBD**
 
+### API Changes
+
+* Move TWKB `org.locationtech.jts.io.twkb` package from `jts-io-common` to `jts-core`
+
 ### New Features
 
 * Add `CoverageCleaner` (#1126)
