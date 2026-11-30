@@ -129,6 +129,17 @@ public class IsSimpleTest
     checkIsSimple(a, BoundaryNodeRule.MOD2_BOUNDARY_RULE,      true  );
     checkIsSimple(a, BoundaryNodeRule.ENDPOINT_BOUNDARY_RULE,  true  );
   }
+
+  public void testPolygonRepeatedInteriorVertex() {
+    Geometry polygon = read("POLYGON ((0 0, 0 2, 0 2, 2 2, 0 0))");
+    assertTrue(polygon.isSimple());
+    assertTrue(polygon.reverse().isSimple());
+  }
+
+  public void testLineSelfTouchesAtRepeatedVertex() {
+    String line = "LINESTRING (0 0, 1 1, 1 1, 2 0, 1 -1, 1 1, 2 2)";
+    checkIsSimple(line, BoundaryNodeRule.MOD2_BOUNDARY_RULE, false, new Coordinate(1, 1));
+  }
   
   public void testLinesAll() {
     checkIsSimpleAll("MULTILINESTRING ((10 20, 90 20), (10 30, 90 30), (50 40, 50 10))",
