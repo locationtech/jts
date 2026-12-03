@@ -114,19 +114,13 @@ public class LengthIndexedLine
   }
 
   /**
-   * Computes the minimum index for a point on the line.
-   * If the line is not simple (i.e. loops back on itself)
-   * a single point may have more than one possible index.
-   * In this case, the smallest index is returned.
+   * Computes the index of the closest point on the line to the given point.
+   * If more than one point has the closest distance, the first one along
+   * the line is returned.
+   * (The point does not necessarily have to lie precisely on the line.)
    *
-   * The supplied point does not <i>necessarily</i> have to lie precisely
-   * on the line, but if it is far from the line the accuracy and
-   * performance of this function is not guaranteed.
-   * Use {@link #project} to compute a guaranteed result for points
-   * which may be far from the line.
-   *
-   * @param pt a point on the line
-   * @return the minimum index of the point
+   * @param pt a point near the line
+   * @return the index of the closest point
    *
    * @see #project(Coordinate)
    */
