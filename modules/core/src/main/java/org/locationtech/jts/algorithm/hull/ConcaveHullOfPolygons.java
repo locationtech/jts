@@ -12,8 +12,10 @@
 package org.locationtech.jts.algorithm.hull;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -52,7 +54,8 @@ import org.locationtech.jts.triangulate.tri.Tri;
  * as a fraction of the difference between the longest and shortest edge lengths 
  * between the polygons.  
  * This provides a scale-free parameter.
- * A value of 1 produces the convex hull; a value of 0 produces the original polygons.
+ * A value of 1 produces the convex hull; a value of 0 produces the most concave
+ * connected hull containing the input polygons.
  * </ul>
  * Optionally the concave hull can be allowed to contain holes, 
  * via {@link #setHolesAllowed(boolean)}.
@@ -192,6 +195,14 @@ public class ConcaveHullOfPolygons {
    * so it can be tested for length and possible removal.
    */
   private Map<Tri, Integer> borderEdgeMap = new HashMap<Tri, Integer>();
+  private Map<Tri, Set<Integer>> triPolygonLinks;
+  private List<Set<Tri>> polygonTriangles;
+  private Map<Tri, Integer> triIndices;
+  private List<Tri> trisByIndex;
+  private int[] triVisitEpoch;
+  private int[] polygonVisitEpoch;
+  private int[] triVisitQueue;
+  private int connectivityEpoch;
   
   /**
    * Creates a new instance for a given geometry.
@@ -210,7 +221,7 @@ public class ConcaveHullOfPolygons {
    * Sets the target maximum edge length for the concave hull.
    * The length value must be zero or greater.
    * <ul>
-   * <li>The value 0.0 produces the input polygons.
+   * <li>The value 0.0 produces the most concave connected hull containing the input polygons.
    * <li>Larger values produce less concave results.
    * Above a certain large value the result is the convex hull of the input.
    * <p>
@@ -235,7 +246,7 @@ public class ConcaveHullOfPolygons {
    * the shortest and longest distances between the input polygons.)
    * It is a value in the range 0 to 1. 
    * <ul>
-   * <li>The value 0.0 produces the original input polygons.
+   * <li>The value 0.0 produces the most concave connected hull containing the input polygons.
    * <li>The value 1.0 produces the convex hull.
    * <ul> 
    * 
@@ -313,9 +324,87 @@ public class ConcaveHullOfPolygons {
     }
     
     hullTris = removeFrameCornerTris(tris, framePts);
+    buildPolygonLinks();
     
     removeBorderTris();
     if (isHolesAllowed) removeHoleTris();
+  }
+
+  /** Builds links between hull triangles and the input polygons they border. */
+  private void buildPolygonLinks() {
+    polygonTriangles = new ArrayList<Set<Tri>>();
+    for (int i = 0; i < inputPolygons.getNumGeometries(); i++)
+      polygonTriangles.add(new HashSet<Tri>());
+    Map<EdgeKey, Integer> boundaryEdges = new HashMap<EdgeKey, Integer>();
+    for (int polygonIndex = 0; polygonIndex < inputPolygons.getNumGeometries(); polygonIndex++) {
+      Polygon polygon = (Polygon) inputPolygons.getGeometryN(polygonIndex);
+      addRingEdges(boundaryEdges, polygon.getExteriorRing(), polygonIndex);
+      for (int ringIndex = 0; ringIndex < polygon.getNumInteriorRing(); ringIndex++)
+        addRingEdges(boundaryEdges, polygon.getInteriorRingN(ringIndex), polygonIndex);
+    }
+    triPolygonLinks = new HashMap<Tri, Set<Integer>>();
+    for (Tri tri : hullTris) {
+      Set<Integer> links = new HashSet<Integer>();
+      for (int edge = 0; edge < 3; edge++) {
+        if (tri.hasAdjacent(edge)) continue;
+        Integer polygonIndex = boundaryEdges.get(new EdgeKey(
+            tri.getCoordinate(edge), tri.getCoordinate((edge + 1) % 3)));
+        if (polygonIndex != null) links.add(polygonIndex);
+      }
+      triPolygonLinks.put(tri, links);
+      for (int polygonIndex : links) polygonTriangles.get(polygonIndex).add(tri);
+    }
+    triIndices = new IdentityHashMap<Tri, Integer>();
+    trisByIndex = new ArrayList<Tri>();
+    for (Tri tri : hullTris) {
+      triIndices.put(tri, trisByIndex.size());
+      trisByIndex.add(tri);
+    }
+    triVisitEpoch = new int[triIndices.size()];
+    polygonVisitEpoch = new int[polygonTriangles.size()];
+    triVisitQueue = new int[triIndices.size()];
+    connectivityEpoch = 0;
+  }
+
+  private static void addRingEdges(Map<EdgeKey, Integer> edges, LinearRing ring, int polygonIndex) {
+    for (int i = 1; i < ring.getNumPoints(); i++)
+      edges.put(new EdgeKey(ring.getCoordinateN(i - 1), ring.getCoordinateN(i)), polygonIndex);
+  }
+
+  /** An unordered 2D edge key for constrained polygon boundaries. */
+  private static class EdgeKey {
+    private final long x0;
+    private final long y0;
+    private final long x1;
+    private final long y1;
+
+    EdgeKey(Coordinate a, Coordinate b) {
+      double ax = a.x == 0 ? 0 : a.x;
+      double ay = a.y == 0 ? 0 : a.y;
+      double bx = b.x == 0 ? 0 : b.x;
+      double by = b.y == 0 ? 0 : b.y;
+      if (ax < bx || (ax == bx && ay <= by)) {
+        x0 = Double.doubleToLongBits(ax); y0 = Double.doubleToLongBits(ay);
+        x1 = Double.doubleToLongBits(bx); y1 = Double.doubleToLongBits(by);
+      }
+      else {
+        x0 = Double.doubleToLongBits(bx); y0 = Double.doubleToLongBits(by);
+        x1 = Double.doubleToLongBits(ax); y1 = Double.doubleToLongBits(ay);
+      }
+    }
+
+    public int hashCode() {
+      int hash = (int) (x0 ^ (x0 >>> 32));
+      hash = 31 * hash + (int) (y0 ^ (y0 >>> 32));
+      hash = 31 * hash + (int) (x1 ^ (x1 >>> 32));
+      return 31 * hash + (int) (y1 ^ (y1 >>> 32));
+    }
+
+    public boolean equals(Object other) {
+      if (!(other instanceof EdgeKey)) return false;
+      EdgeKey edge = (EdgeKey) other;
+      return x0 == edge.x0 && y0 == edge.y0 && x1 == edge.x1 && y1 == edge.y1;
+    }
   }
 
   private static double computeTargetEdgeLength(List<Tri> triList, 
@@ -440,19 +529,25 @@ public class ConcaveHullOfPolygons {
   }
 
   private void removeHoleTris() {
+    Set<Tri> blocked = new HashSet<Tri>();
     while (true) {
-      Tri holeTri = findHoleSeedTri(hullTris);
+      Tri holeTri = findHoleSeedTri(blocked);
       if (holeTri == null)
         return;
+      if (isConnecting(holeTri)) {
+        blocked.add(holeTri);
+        continue;
+      }
       addBorderTris(holeTri);
       removeBorderTri(holeTri);
       removeBorderTris();
+      blocked.clear();
     }
   }
   
-  private Tri findHoleSeedTri(Set<Tri> tris) {
-    for (Tri tri : tris) {
-      if (isHoleSeedTri(tri))
+  private Tri findHoleSeedTri(Set<Tri> blocked) {
+    for (Tri tri : hullTris) {
+      if (!blocked.contains(tri) && isHoleSeedTri(tri))
         return tri;
     }
     return null;
@@ -480,16 +575,67 @@ public class ConcaveHullOfPolygons {
   private boolean isRemovable(Tri tri) {
     //-- remove non-bridging tris if keeping hull boundary tight
     if (isTight && isTouchingSinglePolygon(tri))
-      return true;
+      return !isConnecting(tri);
     
     //-- check if outside edge is longer than threshold
     if (borderEdgeMap.containsKey(tri)) {
       int borderEdgeIndex = borderEdgeMap.get(tri);
       double edgeLen = tri.getLength(borderEdgeIndex);
       if (edgeLen > maxEdgeLength)
-        return true;
+        return !isConnecting(tri);
     }
     return false;
+  }
+
+  /** Tests whether removing a triangle would disconnect the input polygons. */
+  private boolean isConnecting(Tri candidate) {
+    if (polygonTriangles.size() < 2) return false;
+    int candidateIndex = triIndices.get(candidate);
+    int degree = triPolygonLinks.get(candidate).size();
+    for (int edge = 0; edge < 3; edge++) {
+      Tri adjacent = candidate.getAdjacent(edge);
+      if (adjacent != null && hullTris.contains(adjacent)) degree++;
+    }
+    if (degree < 2) return false;
+
+    if (++connectivityEpoch == 0) {
+      java.util.Arrays.fill(triVisitEpoch, 0);
+      java.util.Arrays.fill(polygonVisitEpoch, 0);
+      connectivityEpoch = 1;
+    }
+    int queueSize = 0;
+    polygonVisitEpoch[0] = connectivityEpoch;
+    int visitedPolygonCount = 1;
+    for (Tri tri : polygonTriangles.get(0)) {
+      int index = triIndices.get(tri);
+      if (hullTris.contains(tri) && index != candidateIndex && triVisitEpoch[index] != connectivityEpoch) {
+        triVisitEpoch[index] = connectivityEpoch;
+        triVisitQueue[queueSize++] = index;
+      }
+    }
+    for (int queueIndex = 0; queueIndex < queueSize; queueIndex++) {
+      Tri tri = trisByIndex.get(triVisitQueue[queueIndex]);
+      for (int edge = 0; edge < 3; edge++) {
+        Tri adjacent = tri.getAdjacent(edge);
+        if (adjacent == null || adjacent == candidate || !hullTris.contains(adjacent)) continue;
+        int adjacentIndex = triIndices.get(adjacent);
+        if (triVisitEpoch[adjacentIndex] == connectivityEpoch) continue;
+        triVisitEpoch[adjacentIndex] = connectivityEpoch;
+        triVisitQueue[queueSize++] = adjacentIndex;
+      }
+      for (int polygonIndex : triPolygonLinks.get(tri)) {
+        if (polygonVisitEpoch[polygonIndex] == connectivityEpoch) continue;
+        polygonVisitEpoch[polygonIndex] = connectivityEpoch;
+        if (++visitedPolygonCount == polygonVisitEpoch.length) return false;
+        for (Tri linked : polygonTriangles.get(polygonIndex)) {
+          int linkedIndex = triIndices.get(linked);
+          if (!hullTris.contains(linked) || linkedIndex == candidateIndex || triVisitEpoch[linkedIndex] == connectivityEpoch) continue;
+          triVisitEpoch[linkedIndex] = connectivityEpoch;
+          triVisitQueue[queueSize++] = linkedIndex;
+        }
+      }
+    }
+    return visitedPolygonCount != polygonVisitEpoch.length;
   }
 
   /**
