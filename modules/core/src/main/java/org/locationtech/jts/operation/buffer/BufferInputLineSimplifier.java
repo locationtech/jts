@@ -126,12 +126,13 @@ public class BufferInputLineSimplifier
      * This ensures that end caps are generated consistently.
      */
     int index = isRing ? 0 : 1;
+    int end = isRing ? inputLine.length : inputLine.length - 1;
 
     int midIndex = nextIndex(index);
     int lastIndex = nextIndex(midIndex);
     
     boolean isChanged = false;
-    while (lastIndex < inputLine.length) {
+    while (lastIndex < end) {
       // test triple for shallow concavity
     	boolean isMiddleVertexDeleted = false;
       if (isDeletable(index, midIndex, lastIndex, 
