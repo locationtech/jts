@@ -84,6 +84,8 @@ Distributions for older JTS versions can be obtained at the
 * Improve `LineStringSnapper` performance by using squared distance (#1111)
 * Add spatial index to OverlayNG `PolygonBuilder.placeFreeHoles` (#1173)
 * Improve `IsValidOp` performance for polygons with many holes (#1251)
+* Improve `RelateNG` performance for prepared predicates requiring self-noding (#1263)
+
 
 ## JTS TestBuilder
 
