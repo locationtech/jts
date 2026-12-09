@@ -74,6 +74,7 @@ Distributions for older JTS versions can be obtained at the
 * Fix `IsSimpleOp` for empty MultiPoint elements (#1245)
 * Fix `RelateGeometry` to avoid potential overflow of `elementId` (#1261)
 * Ignore repeated interior vertices when testing simplicity (#1267)
+* Preserve open line end segments in buffers (#1272)
 
 ### Performance Improvements
 
