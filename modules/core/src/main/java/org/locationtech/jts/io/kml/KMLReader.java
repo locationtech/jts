@@ -146,7 +146,7 @@ public class KMLReader {
     private Coordinate[] parseKMLCoordinates(XMLStreamReader xmlStreamReader) throws XMLStreamException, ParseException {
         String coordinates = xmlStreamReader.getElementText();
 
-        if (coordinates.isEmpty()) {
+        if (coordinates.trim().isEmpty()) {
             raiseParseError("Empty coordinates");
         }
         Matcher matcher= whitespaceRegex.matcher(coordinates.trim());
@@ -170,14 +170,18 @@ public class KMLReader {
                 raiseParseError("Invalid coordinate format");
             }
 
-            parsedOrdinates[0] = Double.parseDouble(coordinate.substring(0, yOrdinateComma));
+            try {
+                parsedOrdinates[0] = Double.parseDouble(coordinate.substring(0, yOrdinateComma));
 
-            int zOrdinateComma = coordinate.indexOf(',', yOrdinateComma + 1);
-            if (zOrdinateComma == -1) {
-                parsedOrdinates[1] = Double.parseDouble(coordinate.substring(yOrdinateComma + 1));
-            } else {
-                parsedOrdinates[1] = Double.parseDouble(coordinate.substring(yOrdinateComma + 1, zOrdinateComma));
-                parsedOrdinates[2] = Double.parseDouble(coordinate.substring(zOrdinateComma + 1));
+                int zOrdinateComma = coordinate.indexOf(',', yOrdinateComma + 1);
+                if (zOrdinateComma == -1) {
+                    parsedOrdinates[1] = Double.parseDouble(coordinate.substring(yOrdinateComma + 1));
+                } else {
+                    parsedOrdinates[1] = Double.parseDouble(coordinate.substring(yOrdinateComma + 1, zOrdinateComma));
+                    parsedOrdinates[2] = Double.parseDouble(coordinate.substring(zOrdinateComma + 1));
+                }
+            } catch (NumberFormatException e) {
+                raiseParseError("Invalid coordinate format");
             }
 
             Coordinate crd = new Coordinate(parsedOrdinates[0], parsedOrdinates[1], parsedOrdinates[2]);

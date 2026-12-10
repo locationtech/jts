@@ -177,6 +177,17 @@ public class KMLReaderTest extends TestCase {
         checkExceptionThrown("<Polygon><innerBoundaryIs><LinearRing></LinearRing></innerBoundaryIs></Polygon>", "No element coordinates found in innerBoundaryIs");
     }
 
+    public void testCoordinatesInvalidNumber() {
+        checkExceptionThrown("<Point><coordinates>a,b</coordinates></Point>", "Invalid coordinate format");
+        checkExceptionThrown("<Point><coordinates>1.0,b</coordinates></Point>", "Invalid coordinate format");
+        checkExceptionThrown("<Point><coordinates>1.0,2.0,</coordinates></Point>", "Invalid coordinate format");
+        checkExceptionThrown("<Point><coordinates>1.0,2.0,3.0,4.0</coordinates></Point>", "Invalid coordinate format");
+    }
+
+    public void testCoordinatesBlank() {
+        checkExceptionThrown("<Point><coordinates> </coordinates></Point>", "Empty coordinates");
+    }
+
     public void testDoctypeIgnored() {
         checkParsingResult("<!DOCTYPE Point><Point><coordinates>1.0,1.0</coordinates></Point>",
                 "POINT (1 1)", new Map[]{null});
