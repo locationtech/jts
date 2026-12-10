@@ -39,6 +39,7 @@ Distributions for older JTS versions can be obtained at the
 * Fix `KMLReader` XML parser security hole (#1204)
 * Add `setRandom(Random)` to `RandomPointsBuilder` and `RandomPointsInGridBuilder` (#1214)
 * Use `GeometryFixer` for `DouglasPeuckerSimplifier` and `Densifier` repairs (#1235)
+* Make KMLReader throw ParseException for malformed coordinates (#1273)
 
 ### Bug Fixes
 
