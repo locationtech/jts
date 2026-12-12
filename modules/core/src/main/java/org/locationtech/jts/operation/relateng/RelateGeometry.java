@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.locationtech.jts.algorithm.BoundaryNodeRule;
+import org.locationtech.jts.algorithm.LineIntersector;
 import org.locationtech.jts.algorithm.Orientation;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.CoordinateArrays;
@@ -207,6 +208,10 @@ class RelateGeometry {
     return hasLines || hasAreas;
   }
   
+  boolean isCrossingOnBoundary(LineIntersector li) {
+    return getLocator().isCrossingOnBoundary(li);
+  }
+
   private RelatePointLocator getLocator() {
     if (locator == null) 
       locator = new RelatePointLocator(geom, isPrepared, boundaryNodeRule);

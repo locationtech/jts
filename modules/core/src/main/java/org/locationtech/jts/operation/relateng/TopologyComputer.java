@@ -14,9 +14,11 @@ package org.locationtech.jts.operation.relateng;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.locationtech.jts.algorithm.LineIntersector;
 import org.locationtech.jts.algorithm.PolygonNodeTopology;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Dimension;
+import org.locationtech.jts.geom.Lineal;
 import org.locationtech.jts.geom.Location;
 import org.locationtech.jts.geom.Position;
 import org.locationtech.jts.util.Assert;
@@ -190,9 +192,9 @@ class TopologyComputer {
     return node;
   }
   
-  public void addIntersection(NodeSection a, NodeSection b) {
+  public void addIntersection(NodeSection a, NodeSection b, LineIntersector li) {
     if (! a.isSameGeometry(b)) {
-      updateIntersectionAB(a, b);
+      updateIntersectionAB(a, b, li);
     }
     //-- add edges to node to allow full topology evaluation later
     addNodeSections(a, b);
@@ -203,12 +205,13 @@ class TopologyComputer {
    * 
    * @param a the section for geometry A 
    * @param b the section for geometry B
+   * @param li the current segment intersection
    */
-  private void updateIntersectionAB(NodeSection a, NodeSection b) {
+  private void updateIntersectionAB(NodeSection a, NodeSection b, LineIntersector li) {
     if (NodeSection.isAreaArea(a, b)) {
       updateAreaAreaCross(a, b);
     }
-    updateNodeLocation(a, b);
+    updateNodeLocation(a, b, li);
   }
 
   /**
@@ -235,12 +238,21 @@ class TopologyComputer {
    * 
    * @param a the section for geometry A 
    * @param b the section for geometry B
+   * @param li the current segment intersection
    */
-  private void updateNodeLocation(NodeSection a, NodeSection b) {
+  private void updateNodeLocation(NodeSection a, NodeSection b, LineIntersector li) {
     Coordinate pt = a.nodePt();
     int locA = geomA.locateNode(pt, a.getPolygonal()); 
     int locB = geomB.locateNode(pt, b.getPolygonal()); 
     updateDim(locA, locB, Dimension.P);
+    // A proper crossing can round to a genuine shared endpoint (JTS #1237).
+    // A proper crossing is distinct from either segment's endpoints.
+    if (locA == Location.BOUNDARY && locB == Location.BOUNDARY && li.isProper()
+        && (! li.isInteriorIntersection(0) || ! li.isInteriorIntersection(1))
+        && geomA.getGeometry() instanceof Lineal && geomB.getGeometry() instanceof Lineal
+        && ! geomA.isCrossingOnBoundary(li) && ! geomB.isCrossingOnBoundary(li)) {
+      updateDim(Location.INTERIOR, Location.INTERIOR, Dimension.P);
+    }
   }
 
   private void addNodeSections(NodeSection ns0, NodeSection ns1) {

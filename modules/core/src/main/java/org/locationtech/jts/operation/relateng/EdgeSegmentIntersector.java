@@ -81,7 +81,7 @@ class EdgeSegmentIntersector implements SegmentIntersector
                 && ssB.isContainingSegment(segIndexB, intPt))) {
         NodeSection nsa = ssA.createNodeSection(segIndexA, intPt);
         NodeSection nsb = ssB.createNodeSection(segIndexB, intPt);
-        topoComputer.addIntersection(nsa, nsb);
+        topoComputer.addIntersection(nsa, nsb, li);
       }
     }
   }
