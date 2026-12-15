@@ -80,7 +80,7 @@ public class WKBReader
 {
   public static final String MAX_DEPTH_PROPERTY_NAME = "jts.io.maxdepth";
 
-  static final int MAX_DEPTH = Integer.getInteger(MAX_DEPTH_PROPERTY_NAME, 1000);
+  public static final int MAX_DEPTH = Integer.getInteger(MAX_DEPTH_PROPERTY_NAME, 1000);
 
   /**
    * Converts a hexadecimal string to a byte array.

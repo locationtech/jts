@@ -13,15 +13,16 @@ package org.locationtech.jts.io.twkb;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
-import org.apache.commons.csv.CSVFormat;
-import org.apache.commons.csv.CSVParser;
-import org.apache.commons.csv.CSVRecord;
 import org.junit.rules.ExternalResource;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.io.ParseException;
@@ -159,17 +160,9 @@ public class TWKBTestSupport extends ExternalResource {
         }
     }
 
-    private final CSVFormat csvFormat;
-
     private final WKTReader wktReader;
 
     public TWKBTestSupport() {
-        this.csvFormat = CSVFormat.DEFAULT//
-                .withDelimiter('|')//
-                .withCommentMarker('#')//
-                .withIgnoreHeaderCase(true)//
-                .withFirstRecordAsHeader()//
-                .withTrim(true);
         this.wktReader = new WKTReader();
         // This disables the reader to parse XZM coordinates by default, creating coordinates with
         // only X/Y ordinates instead
@@ -207,15 +200,28 @@ public class TWKBTestSupport extends ExternalResource {
     private List<TWKBTestData> load(String resource) {
         try (InputStream in = getClass().getResourceAsStream(resource)) {
             Objects.requireNonNull(in, resource + " does not exist");
-            final CSVParser csvParser = CSVParser.parse(in, UTF_8, csvFormat);
-            return csvParser.getRecords().stream().map(this::parseRecord)
-                    .collect(Collectors.toList());
+            BufferedReader reader = new BufferedReader(new InputStreamReader(in, UTF_8));
+            String[] header = reader.readLine().split("\\|");
+            List<TWKBTestData> data = new ArrayList<>();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) {
+                    continue;
+                }
+                String[] values = line.split("\\|", -1);
+                Map<String, String> record = new HashMap<>();
+                for (int i = 0; i < header.length; i++) {
+                    record.put(header[i].trim(), values[i].trim());
+                }
+                data.add(parseRecord(record));
+            }
+            return data;
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
 
-    private TWKBTestData parseRecord(CSVRecord record) {
+    private TWKBTestData parseRecord(Map<String, String> record) {
         // input_wkt|xyprecision|zprecision|mprecision|withsize|withbbox|expected_wkt|expected_twkb
         String input = record.get("input_wkt");
         Geometry inputGeometry = parseWKT(input);

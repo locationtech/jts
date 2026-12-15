@@ -16,6 +16,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.Before;
@@ -23,7 +24,12 @@ import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.GeometryComponentFilter;
 import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.impl.CoordinateArraySequence;
+import org.locationtech.jts.geom.impl.CoordinateArraySequenceFactory;
 import org.locationtech.jts.geom.impl.PackedCoordinateSequenceFactory;
 import org.locationtech.jts.io.ParseException;
 import org.locationtech.jts.io.WKBReader;
@@ -76,6 +82,26 @@ public class TWKBReaderTest {
 
         this.geomFactory = new GeometryFactory(PackedCoordinateSequenceFactory.DOUBLE_FACTORY);
         testReadAll(testSupport.getPoints());
+    }
+
+    public @Test void testCoordinateSequenceFactory() throws ParseException {
+        this.geomFactory = new GeometryFactory(CoordinateArraySequenceFactory.instance());
+        GeometryComponentFilter filter = g -> {
+            if (g instanceof Point) {
+                assertTrue(((Point) g).getCoordinateSequence() instanceof CoordinateArraySequence);
+            } else if (g instanceof LineString) {
+                assertTrue(((LineString) g).getCoordinateSequence() instanceof CoordinateArraySequence);
+            }
+        };
+        for (List<TWKBTestData> data : Arrays.asList(testSupport.getPoints(),
+                testSupport.getMultiPoints(), testSupport.getLineStrings(),
+                testSupport.getMultiLineStrings(), testSupport.getPolygons(),
+                testSupport.getMultiPolygons(), testSupport.getGeometryCollections())) {
+            for (TWKBTestData d : data) {
+                testRead(d);
+                reader.read(d.getExpectedTWKB()).apply(filter);
+            }
+        }
     }
 
     public @Test void testPoints() throws ParseException {
@@ -148,12 +174,12 @@ public class TWKBReaderTest {
     }
 
     public @Test void testNestedGeometryCollection() throws ParseException {
-        assertEquals(1, reader.read(nest(Budget.MAX_DEPTH)).getNumPoints());
+        assertEquals(1, reader.read(nest(WKBReader.MAX_DEPTH)).getNumPoints());
         try {
-            reader.read(nest(Budget.MAX_DEPTH + 1));
+            reader.read(nest(WKBReader.MAX_DEPTH + 1));
             fail("Expected ParseException");
         } catch (ParseException e) {
-            assertEquals("Geometry nesting depth exceeds maximum of " + Budget.MAX_DEPTH,
+            assertEquals("Geometry nesting depth exceeds maximum of " + WKBReader.MAX_DEPTH,
                 e.getMessage());
         }
     }
