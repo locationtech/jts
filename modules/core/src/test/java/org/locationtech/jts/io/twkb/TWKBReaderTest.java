@@ -174,12 +174,12 @@ public class TWKBReaderTest {
     }
 
     public @Test void testNestedGeometryCollection() throws ParseException {
-        assertEquals(1, reader.read(nest(Budget.MAX_DEPTH)).getNumPoints());
+        assertEquals(1, reader.read(nest(WKBReader.MAX_DEPTH)).getNumPoints());
         try {
-            reader.read(nest(Budget.MAX_DEPTH + 1));
+            reader.read(nest(WKBReader.MAX_DEPTH + 1));
             fail("Expected ParseException");
         } catch (ParseException e) {
-            assertEquals("Geometry nesting depth exceeds maximum of " + Budget.MAX_DEPTH,
+            assertEquals("Geometry nesting depth exceeds maximum of " + WKBReader.MAX_DEPTH,
                 e.getMessage());
         }
     }
