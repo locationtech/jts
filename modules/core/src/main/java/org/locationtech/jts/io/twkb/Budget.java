@@ -26,8 +26,6 @@ final class Budget {
     static final int MAX_BYTES = parseMaxBytes(
         System.getProperty(TWKBReader.MAX_BYTES_PROPERTY_NAME));
 
-    static final int MAX_DEPTH = Integer.getInteger(WKBReader.MAX_DEPTH_PROPERTY_NAME, 1000);
-
     private long remaining;
 
     private int depth;
@@ -51,8 +49,8 @@ final class Budget {
     }
 
     void enterCollection() throws ParseException {
-        if (++depth > MAX_DEPTH) {
-            throw new ParseException("Geometry nesting depth exceeds maximum of " + MAX_DEPTH);
+        if (++depth > WKBReader.MAX_DEPTH) {
+            throw new ParseException("Geometry nesting depth exceeds maximum of " + WKBReader.MAX_DEPTH);
         }
     }
 
