@@ -211,11 +211,13 @@ public class WKTWriterTest extends TestCase {
     Geometry geometryZ = reader.read(
         "GEOMETRYCOLLECTION Z ("
             + "LINESTRING Z (0 0 1, 1 1 2), "
-            + "MULTILINESTRING Z EMPTY)");
+            + "POINT Z EMPTY, MULTILINESTRING Z EMPTY)");
     String writtenZ = writer4.write(geometryZ);
+    assertTrue(writtenZ.contains("POINT Z EMPTY"));
     assertTrue(writtenZ.contains("MULTILINESTRING Z EMPTY"));
     assertFalse(writtenZ.contains("ZEMPTY"));
     reader.read(writtenZ);
+    assertEquals("POINT EMPTY", writer4.write(reader.read("POINT Z EMPTY")));
 
     WKTWriter writerM = new WKTWriter(3);
     writerM.setOutputOrdinates(Ordinate.createXYM());
