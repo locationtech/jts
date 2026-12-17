@@ -732,6 +732,22 @@ public class WKTWriter
   }
 
   /**
+   * Appends the {@code EMPTY} keyword. If a dimension marker was written,
+   * it is separated from {@code EMPTY} by a space, so that the text
+   * remains readable (for example {@code POINT Z EMPTY} instead of
+   * {@code POINT ZEMPTY}).
+   *
+   * @param outputOrdinates  the ordinates written for the geometry.
+   * @param writer         the output writer to append to.
+   * @throws IOException   if an error occurs while using the writer.
+   */
+  private void appendEmptyText(EnumSet<Ordinate> outputOrdinates, Writer writer) throws IOException {
+    if (outputOrdinates.contains(Ordinate.Z) || outputOrdinates.contains(Ordinate.M))
+      writer.write(" ");
+    writer.write(WKTConstants.EMPTY);
+  }
+
+  /**
    *  Appends all members of a <code>CoordinateSequence</code> to the stream. Each {@code Coordinate} is separated from
    *  another using a colon, the ordinates of a {@code Coordinate} are separated by a space.
    *
@@ -748,7 +764,7 @@ public class WKTWriter
     throws IOException
   {
     if (seq.size() == 0) {
-      writer.write(WKTConstants.EMPTY);
+      appendEmptyText(outputOrdinates, writer);
     }
     else {
       if (indentFirst) indent(useFormatting, level, writer);
@@ -785,7 +801,7 @@ public class WKTWriter
     throws IOException
   {
     if (polygon.isEmpty()) {
-      writer.write(WKTConstants.EMPTY);
+      appendEmptyText(outputOrdinates, writer);
     }
     else {
       if (indentFirst) indent(useFormatting, level, writer);
@@ -817,7 +833,7 @@ public class WKTWriter
     throws IOException
   {
     if (multiPoint.getNumGeometries() == 0) {
-      writer.write(WKTConstants.EMPTY);
+      appendEmptyText(outputOrdinates, writer);
     }
     else {
       writer.write("(");
@@ -850,7 +866,7 @@ public class WKTWriter
     throws IOException
   {
     if (multiLineString.getNumGeometries() == 0) {
-      writer.write(WKTConstants.EMPTY);
+      appendEmptyText(outputOrdinates, writer);
     }
     else {
       int level2 = level;
@@ -885,7 +901,7 @@ public class WKTWriter
     throws IOException
   {
     if (multiPolygon.getNumGeometries() == 0) {
-      writer.write(WKTConstants.EMPTY);
+      appendEmptyText(outputOrdinates, writer);
     }
     else {
       int level2 = level;
@@ -920,7 +936,7 @@ public class WKTWriter
     throws IOException
   {
     if (geometryCollection.getNumGeometries() == 0) {
-      writer.write(WKTConstants.EMPTY);
+      appendEmptyText(outputOrdinates, writer);
     }
     else {
       int level2 = level;

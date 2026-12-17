@@ -199,4 +199,35 @@ public class WKTWriterTest extends TestCase {
       assertEquals(7.0, lineZM.getPointN(1).getCoordinate().getZ());
       assertEquals(8.0, lineZM.getPointN(1).getCoordinate().getM());
   }
+
+  public void testWriteEmptyWithOrdinates() throws ParseException {
+    WKTReader reader = new WKTReader();
+    // the 2D EMPTY form must stay unchanged
+    assertEquals("POINT EMPTY", writer.write(reader.read("POINT EMPTY")));
+    for (String wkt : new String[] {
+        "POINT Z EMPTY", "POINT M EMPTY", "POINT ZM EMPTY",
+        "LINESTRING Z EMPTY", "POLYGON Z EMPTY", "MULTIPOINT Z EMPTY",
+        "MULTILINESTRING Z EMPTY", "MULTIPOLYGON Z EMPTY",
+        "GEOMETRYCOLLECTION Z EMPTY"}) {
+      Geometry geometry = reader.read(wkt);
+      String written = new WKTWriter(4).write(geometry);
+      assertEquals(geometry, reader.read(written));
+    }
+  }
+
+  public void testWriteNestedEmptyWithOrdinates() throws ParseException {
+    WKTReader reader = new WKTReader();
+    for (String[] wkt : new String[][] {
+        {"GEOMETRYCOLLECTION Z (LINESTRING Z (0 0 1, 1 1 2), MULTILINESTRING Z EMPTY)",
+            "GEOMETRYCOLLECTION Z(LINESTRING Z(0 0 1, 1 1 2), MULTILINESTRING Z EMPTY)"},
+        {"GEOMETRYCOLLECTION M (POINT M (0 0 1), POINT M EMPTY)",
+            "GEOMETRYCOLLECTION M(POINT M(0 0 1), POINT M EMPTY)"},
+        {"GEOMETRYCOLLECTION ZM (LINESTRING ZM (0 0 1 2, 1 1 3 4), LINESTRING ZM EMPTY)",
+            "GEOMETRYCOLLECTION ZM(LINESTRING ZM(0 0 1 2, 1 1 3 4), LINESTRING ZM EMPTY)"}}) {
+      Geometry geometry = reader.read(wkt[0]);
+      String written = new WKTWriter(4).write(geometry);
+      assertEquals(wkt[1], written);
+      assertEquals(geometry, reader.read(written));
+    }
+  }
 }
