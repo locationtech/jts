@@ -44,6 +44,18 @@ public class GeoJsonReaderTest extends GeometryTestCase {
     runParseEx("{}");
   }
 
+  public void testNullDocument() throws ParseException {
+    runParseEx("null");
+  }
+
+  public void testNonStringType() throws ParseException {
+    runParseEx("{\"type\":5}");
+  }
+
+  public void testNonObjectCRS() throws ParseException {
+    runParseEx("{\"type\":\"Point\",\"coordinates\":[1,2],\"crs\":\"EPSG:4326\"}");
+  }
+
   public void testEmptyCoordinatesPoint() throws ParseException {
     runTest("{\"type\":\"Point\",\"coordinates\":[]}", "POINT EMPTY");
   }
