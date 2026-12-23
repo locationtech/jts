@@ -113,9 +113,10 @@ public class GeoJsonReader {
     JSONParser parser = new JSONParser();
     try {
       Object obj =  parser.parse(reader);
+      if (! (obj instanceof Map)) {
+        throw new ParseException("Could not parse Geometry from Json string.");
+      }
       geometryMap = (Map<String, Object>) obj;
-    } catch (ClassCastException e) {
-      throw new ParseException("Could not parse Geometry from Json string.");
     }catch (org.json.simple.parser.ParseException e) {
       throw new ParseException(e);
     } catch (IOException e) {
@@ -139,12 +140,17 @@ public class GeoJsonReader {
 
     Geometry result = null;
 
-    String type = (String) geometryMap.get(GeoJsonConstants.NAME_TYPE);
+    Object typeValue = geometryMap.get(GeoJsonConstants.NAME_TYPE);
 
-    if (type == null) {
+    if (typeValue == null) {
       throw new ParseException(
           "Could not parse Geometry from Json string.  No 'type' property found.");
+    } else if (! (typeValue instanceof String)) {
+      throw new ParseException(
+          "Could not parse Geometry from GeoJson string.  Unsupported 'type':"
+              + typeValue);
     } else {
+      String type = (String) typeValue;
 
       if (GeoJsonConstants.NAME_POINT.equals(type)) {
         result = createPoint(geometryMap, geometryFactory);
@@ -441,14 +447,15 @@ public class GeoJsonReader {
       throws ParseException {
 
     GeometryFactory result = null;
-    @SuppressWarnings("unchecked")
-    Map<String, Object> crsMap = (Map<String, Object>) geometryMap.get(GeoJsonConstants.NAME_CRS);
+    Object crs = geometryMap.get(GeoJsonConstants.NAME_CRS);
     Integer srid = null;
     
-    if (crsMap != null) {
+    if (crs != null) {
 
       try {
 
+        @SuppressWarnings("unchecked")
+        Map<String, Object> crsMap = (Map<String, Object>) crs;
         @SuppressWarnings("unchecked")
         Map<String, Object> propertiesMap = (Map<String, Object>) crsMap
             .get(GeoJsonConstants.NAME_PROPERTIES);
