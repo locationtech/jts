@@ -191,6 +191,26 @@ public class NormalizeTest extends TestCase {
     assertEqualsExact(geom, clone);
   }
 
+  public void testNormalizeLineStringPackedReversed() throws Exception {
+    GeometryFactory pcsFactory = new GeometryFactory(PackedCoordinateSequenceFactory.DOUBLE_FACTORY);
+    WKTReader pcsReader = new WKTReader(pcsFactory);
+    LineString l = (LineString) pcsReader.read("LINESTRING (200 240, 140 160, 80 160, 160 80, 80 80)");
+    l.normalize();
+    LineString expected = (LineString) reader.read("LINESTRING (80 80, 160 80, 80 160, 140 160, 200 240)");
+    assertEqualsExact(expected, l);
+  }
+
+  public void testCompareLineStringPacked() throws Exception {
+    GeometryFactory pcsFactory = new GeometryFactory(PackedCoordinateSequenceFactory.DOUBLE_FACTORY);
+    WKTReader pcsReader = new WKTReader(pcsFactory);
+    LineString l1 = (LineString) pcsReader.read("LINESTRING (0 0, 1 1)");
+    LineString l2 = (LineString) pcsReader.read("LINESTRING (0 0, 2 2)");
+    LineString l3 = (LineString) pcsReader.read("LINESTRING (0 0, 1 1)");
+    assertTrue(l1.compareTo(l2) < 0);
+    assertTrue(l2.compareTo(l1) > 0);
+    assertEquals(0, l1.compareTo(l3));
+  }
+
   private void assertEqualsExact(Geometry expectedValue, Geometry actualValue) {
     assertTrue("Expected " + expectedValue + " but encountered " + actualValue,
           actualValue.equalsExact(expectedValue));

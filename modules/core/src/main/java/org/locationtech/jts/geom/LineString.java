@@ -287,11 +287,13 @@ public class LineString
    */
   public void normalize()
   {
-      for (int i = 0; i < points.size() / 2; i++) {
-        int j = points.size() - 1 - i;
-        // skip equal points on both ends
-        if (!points.getCoordinate(i).equals(points.getCoordinate(j))) {
-          if (points.getCoordinate(i).compareTo(points.getCoordinate(j)) > 0) {
+      int n = points.size();
+      for (int i = 0; i < n / 2; i++) {
+        int j = n - 1 - i;
+        double xi = points.getX(i), yi = points.getY(i);
+        double xj = points.getX(j), yj = points.getY(j);
+        if (xi != xj || yi != yj) {
+          if (xi > xj || (xi == xj && yi > yj)) {
             CoordinateSequence copy = points.copy();
             CoordinateSequences.reverse(copy);
             points = copy;
@@ -308,23 +310,17 @@ public class LineString
   protected int compareToSameClass(Object o)
   {
     LineString line = (LineString) o;
-    // MD - optimized implementation
-    int i = 0;
-    int j = 0;
+    int i = 0, j = 0;
     while (i < points.size() && j < line.points.size()) {
-      int comparison = points.getCoordinate(i).compareTo(line.points.getCoordinate(j));
-      if (comparison != 0) {
-        return comparison;
-      }
+      double xi = points.getX(i), xj = line.points.getX(j);
+      if (xi != xj) return xi < xj ? -1 : 1;
+      double yi = points.getY(i), yj = line.points.getY(j);
+      if (yi != yj) return yi < yj ? -1 : 1;
       i++;
       j++;
     }
-    if (i < points.size()) {
-      return 1;
-    }
-    if (j < line.points.size()) {
-      return -1;
-    }
+    if (i < points.size()) return 1;
+    if (j < line.points.size()) return -1;
     return 0;
   }
 
