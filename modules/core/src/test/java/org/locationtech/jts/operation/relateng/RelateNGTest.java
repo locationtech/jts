@@ -626,6 +626,27 @@ public class RelateNGTest extends RelateNGTestCase {
     checkTouches(a, b, true);
   }
   
+  /**
+   * Checks that edge chains of both inputs are all compared,
+   * when input A has more than two edges.
+   */
+  public void testSelfNodingManyEdges() {
+    String a = "MULTILINESTRING ((3 0, 4 1), (2 0, 4 2), (0 4, 4 0))";
+    String b = "LINESTRING (0 0, 4 4)";
+    checkRelate(a, b, "0F1FF0102");
+    checkIntersectsDisjoint(a, b, true);
+    checkCrosses(a, b, true);
+    checkTouches(a, b, false);
+    checkPrepared(a, b);
+  }
+
+  public void testSelfNodingManyEdgesPrepared() {
+    String a = "MULTILINESTRING ((0 0, 1 0), (0 1, 1 1), (0 2, 4 2))";
+    String b = "LINESTRING (2 0, 2 4)";
+    checkRelate(a, b, "0F1FF0102");
+    checkPrepared(a, b);
+  }
+
   //-------------------------------------------
   
   public void testValidateRelateAA_86() {
