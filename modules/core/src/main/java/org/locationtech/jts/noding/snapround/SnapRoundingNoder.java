@@ -301,20 +301,10 @@ public class SnapRoundingNoder
   }
 
   private void snapVertexNode(Coordinate p0, NodedSegmentString ss, int segIndex) {
-    pixelIndex.query(p0, p0, new KdNodeVisitor() {
-
-      @Override
-      public void visit(KdNode node) {
-        HotPixel hp = (HotPixel) node.getData();
-        /**
-         * If vertex pixel is a node, add it.
-         */
-        if (hp.isNode() && hp.getCoordinate().equals2D(p0)) {
-          ss.addIntersection( p0, segIndex );
-        }
-      }
-      
-    });
+    HotPixel hp = pixelIndex.find(p0);
+    if (hp != null && hp.isNode()) {
+      ss.addIntersection( p0, segIndex );
+    }
   }
 
 }
