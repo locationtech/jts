@@ -12,7 +12,9 @@
 
 package org.locationtech.jts.simplify;
 
+import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.GeometryFactory;
 
 import test.jts.GeometryTestCase;
 
@@ -169,20 +171,50 @@ public class DouglasPeuckerSimplifierTest
   /**
    * High-frequency zig-zag forces O(n) recursion depth in classic recursive
    * Douglas-Peucker (each split peels one vertex). Matches the failure mode
-   * in JTS #1127 (noisy GPS tracks). Explicit-stack implementation must
-   * complete without StackOverflowError and keep every vertex at tolerance 0.
+   * in JTS #1127 (noisy GPS tracks). 5,000 vertices can still fit in a default
+   * JVM stack; 30,000 vertices overflow typical stacks, and a reduced-stack
+   * thread keeps the check reliable when the default stack is larger.
+   * Explicit-stack implementation must complete without StackOverflowError
+   * and keep every vertex at tolerance 0.
    */
-  public void testLongUnbalancedLineDoesNotStackOverflow() {
-    int n = 5000;
-    StringBuilder sb = new StringBuilder("LINESTRING (0 0");
-    for (int i = 1; i < n; i++) {
+  public void testLongUnbalancedLineDoesNotStackOverflow() throws Exception {
+    final int n = 30000;
+    Coordinate[] pts = new Coordinate[n];
+    for (int i = 0; i < n; i++) {
       // alternate height so the furthest vertex is always adjacent to an endpoint
-      sb.append(", ").append(i).append(i % 2 == 0 ? " 0" : " 1");
+      pts[i] = new Coordinate(i, (i % 2) == 0 ? 0.0 : 1.0);
     }
-    sb.append(")");
-    Geometry geom = read(sb.toString());
-    Geometry result = DouglasPeuckerSimplifier.simplify(geom, 0.0);
-    assertEquals(n, result.getNumPoints());
+    final Geometry geom = new GeometryFactory().createLineString(pts);
+    final Geometry[] resultHolder = new Geometry[1];
+    final Throwable[] errorHolder = new Throwable[1];
+
+    // 256 KiB is large enough for the iterative simplifier and small enough
+    // that the recursive form overflows even if the JVM default stack is large.
+    Thread worker = new Thread(null, new Runnable() {
+      public void run() {
+        try {
+          resultHolder[0] = DouglasPeuckerSimplifier.simplify(geom, 0.0);
+        }
+        catch (Throwable t) {
+          errorHolder[0] = t;
+        }
+      }
+    }, "dp-simplify-small-stack", 256 * 1024);
+    worker.start();
+    worker.join();
+
+    if (errorHolder[0] != null) {
+      Throwable error = errorHolder[0];
+      if (error instanceof Error) {
+        throw (Error) error;
+      }
+      if (error instanceof RuntimeException) {
+        throw (RuntimeException) error;
+      }
+      throw new RuntimeException(error);
+    }
+    assertNotNull(resultHolder[0]);
+    assertEquals(n, resultHolder[0].getNumPoints());
   }
   
   private void checkDP(String wkt, double tolerance, String wktExpected) {
