@@ -141,6 +141,25 @@ public class GMLReaderTest extends GeometryTestCase {
     assertEquals(WKBReader.MAX_DEPTH + 1, geom.getNumGeometries());
   }
 
+  public void testPointCoord() {
+    checkRead("<gml:Point><gml:coord><gml:X>45.67</gml:X><gml:Y>88.56</gml:Y></gml:coord></gml:Point>",
+        "POINT (45.67 88.56)");
+  }
+
+  public void testCoordinatesInvalidNumber() throws Exception {
+    checkReadError("<gml:Point><gml:coordinates>1,abc</gml:coordinates></gml:Point>",
+        "Invalid ordinate value: abc");
+    checkReadError("<gml:LineString><gml:coordinates>1,2 3x,4</gml:coordinates></gml:LineString>",
+        "Invalid ordinate value: 3x");
+  }
+
+  public void testCoordInvalidNumber() throws Exception {
+    checkReadError("<gml:Point><gml:coord><gml:X>abc</gml:X><gml:Y>2</gml:Y></gml:coord></gml:Point>",
+        "Invalid ordinate value: abc");
+    checkReadError("<gml:Point><gml:coord><gml:X>1</gml:X><gml:Y>2 3</gml:Y></gml:coord></gml:Point>",
+        "Invalid ordinate value: 2 3");
+  }
+
   private static String nest(int depth) {
     StringBuilder gml = new StringBuilder();
     for (int i = 0; i < depth; i++) {
