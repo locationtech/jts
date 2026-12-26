@@ -338,4 +338,15 @@ public class WKBReaderTest  extends TestCase
       assertEquals(expectedSrid, geometryCollection.getGeometryN(i).getSRID());
     }
   }
+
+  public void testHexToBytesOddLength() {
+    assertEquals(2, WKBReader.hexToBytes("0102").length);
+    try {
+      WKBReader.hexToBytes("01020");
+    }
+    catch (IllegalArgumentException ex) {
+      return;
+    }
+    fail("Expected IllegalArgumentException for a hex string of odd length");
+  }
 }
