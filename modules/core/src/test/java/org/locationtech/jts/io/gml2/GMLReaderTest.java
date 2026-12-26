@@ -111,6 +111,31 @@ public class GMLReaderTest extends GeometryTestCase {
         "LINESTRING (45.67 88.56, 55.56 89.44)");
   }
 
+  public void testPointCoord() {
+    checkRead("<gml:Point><gml:coord><gml:X>45.67</gml:X><gml:Y>88.56</gml:Y></gml:coord></gml:Point>",
+        "POINT (45.67 88.56)");
+  }
+
+  public void testCoordinatesInvalidNumber() throws Exception {
+    checkReadInvalidNumber("<gml:Point><gml:coordinates>1,abc</gml:coordinates></gml:Point>", "abc");
+    checkReadInvalidNumber("<gml:LineString><gml:coordinates>1,2 3x,4</gml:coordinates></gml:LineString>", "3x");
+  }
+
+  public void testCoordInvalidNumber() throws Exception {
+    checkReadInvalidNumber("<gml:Point><gml:coord><gml:X>abc</gml:X><gml:Y>2</gml:Y></gml:coord></gml:Point>", "abc");
+    checkReadInvalidNumber("<gml:Point><gml:coord><gml:X>1</gml:X><gml:Y>2 3</gml:Y></gml:coord></gml:Point>", "2 3");
+  }
+
+  private void checkReadInvalidNumber(String gml, String value) throws Exception {
+    try {
+      new GMLReader().read(gml, geometryFactory);
+      fail("expected an invalid number to be rejected");
+    }
+    catch (SAXException e) {
+      assertEquals("Invalid ordinate value: " + value, e.getMessage());
+    }
+  }
+
   private void checkRead(String gml, String wktExpected) {
     checkRead(gml, wktExpected, DEFAULT_SRID);
   } 
