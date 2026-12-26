@@ -86,7 +86,7 @@ Distributions for older JTS versions can be obtained at the
 * Add spatial index to OverlayNG `PolygonBuilder.placeFreeHoles` (#1173)
 * Improve `IsValidOp` performance for polygons with many holes (#1251)
 * Improve `RelateNG` performance for prepared predicates requiring self-noding (#1263)
-
+* Use `CoordinateSequence` ordinates in Centroid calculation and LineString normalization (#1287)
 
 ## JTS TestBuilder
 
