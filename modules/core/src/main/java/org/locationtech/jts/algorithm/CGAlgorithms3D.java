@@ -100,7 +100,7 @@ public class CGAlgorithms3D
 		 */
 	    if (A.equals3D(B))
 		      return distancePointSegment(A, C, D);
-	    if (C.equals3D(B))
+	    if (C.equals3D(D))
 		      return distancePointSegment(C, A, B);
 	    
 	    /*
@@ -116,33 +116,23 @@ public class CGAlgorithms3D
 	    if (Double.isNaN(denom))
 	    	throw new IllegalArgumentException("Ordinates must not be NaN");
 		
-		double s;
-		double t;
-		if (denom <= 0.0) {
-			/*
-			  The lines are parallel.
-			  In this case solve for the parameters s and t by assuming s is 0.
-			 */
-			s = 0;
-			// choose largest denominator for optimal numeric conditioning
-			if (b > c)
-				t = d/b;
-			else 
-				t = e/c;
-		}
-		else {
-			s = (b*e - c*d) / denom;
-			t = (a*e - b*d) / denom;
-		}
-		if (s < 0) 
-			return distancePointSegment(A, C, D);
-		else if (s > 1)
-			return distancePointSegment(B, C, D);
-		else if (t < 0)	
-			return distancePointSegment(C, A, B);
-		else if(t > 1) {
-			return distancePointSegment(D, A, B);
-		}
+		/*
+		 * The minimum distance occurs at an endpoint of one of the segments,
+		 * unless the closest points of the infinite lines are both inside the segments.
+		 * The endpoint distances are always included,
+		 * because s and t are not reliable if the lines are nearly parallel.
+		 */
+		double endpointDist = Math.min(
+				Math.min(distancePointSegment(A, C, D), distancePointSegment(B, C, D)),
+				Math.min(distancePointSegment(C, A, B), distancePointSegment(D, A, B)));
+		if (denom <= 0.0)
+			return endpointDist;
+
+		double s = (b*e - c*d) / denom;
+		double t = (a*e - b*d) / denom;
+		if (s < 0 || s > 1 || t < 0 || t > 1)
+			return endpointDist;
+
 		/*
 		  The closest points are in interiors of segments,
 		  so compute them directly
@@ -156,7 +146,8 @@ public class CGAlgorithms3D
 		double z2 = C.getZ() + t * (D.getZ() - C.getZ());
 		
 		// length (p1-p2)
-		return distance(new Coordinate(x1, y1, z1), new Coordinate(x2, y2, z2));
+		double interiorDist = distance(new Coordinate(x1, y1, z1), new Coordinate(x2, y2, z2));
+		return Math.min(endpointDist, interiorDist);
 	}
 
 	
