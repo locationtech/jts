@@ -407,7 +407,7 @@ public class GeometryStrategies{
 					int dimIndex = 0;
 					for(int j=0;j<coords.length && j<dim;j++){
 						if(coords[j] != null && !"".equals(coords[j].trim())){
-							double ordinate = Double.parseDouble(replaceDec?coords[j].replaceAll(decimal,"."):coords[j]);
+							double ordinate = parseOrdinate(replaceDec?coords[j].replaceAll(decimal,"."):coords[j]);
 							cs.setOrdinate(i,dimIndex++,ordinate);
 						}
 					}
@@ -448,7 +448,7 @@ public class GeometryStrategies{
 			public Object parse(Handler arg, GeometryFactory gf) throws SAXException {
 				if(arg.text == null)
 					return null;
-				return Double.valueOf((arg.text.toString()));
+				return parseOrdinate(arg.text.toString());
 			}
 		};
 		
@@ -520,6 +520,14 @@ public class GeometryStrategies{
 		return defaultValue;
 	}
 	
+	private static double parseOrdinate(String value) throws SAXException {
+		try {
+			return Double.parseDouble(value);
+		} catch (NumberFormatException e) {
+			throw new SAXException("Invalid ordinate value: " + value, e);
+		}
+	}
+
 	static Pattern PATT_SUFFIX_INT = Pattern.compile("(\\d+)$");
 
 	static String extractIntSuffix(String s) {
