@@ -640,6 +640,15 @@ public class RelateNGTest extends RelateNGTestCase {
     checkPrepared(a, b);
   }
 
+  public void testSelfNodingManyEdgesPolygonal() {
+    String a = "MULTIPOLYGON (((-2 1, -1 0, 0 0, -2 1)), ((0 0, 0 1, 1 -2, 0 0)), ((-1 0, 0 -2, 1 -2, -1 0)))";
+    String b = "POLYGON ((-2 1, -2 -1, 1 -3, -2 1))";
+    checkRelate(a, b, "212101212");
+    checkOverlaps(a, b, true);
+    checkTouches(a, b, false);
+    checkPrepared(a, b);
+  }
+
   public void testSelfNodingManyEdgesPrepared() {
     String a = "MULTILINESTRING ((0 0, 1 0), (0 1, 1 1), (0 2, 4 2))";
     String b = "LINESTRING (2 0, 2 4)";
