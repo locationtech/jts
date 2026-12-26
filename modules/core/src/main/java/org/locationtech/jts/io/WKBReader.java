@@ -12,7 +12,9 @@
 package org.locationtech.jts.io;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 
 import org.locationtech.jts.geom.CoordinateSequence;
 import org.locationtech.jts.geom.CoordinateSequenceFactory;
@@ -341,85 +343,101 @@ public class WKBReader
   private Polygon readPolygon(EnumSet<Ordinate> ordinateFlags) throws IOException, ParseException
   {
     int numRings = readNumField(FIELD_NUMRINGS);
-    LinearRing[] holes = null;
-    if (numRings > 1)
-      holes = new LinearRing[numRings - 1];
 
     // empty polygon
     if (numRings <= 0)
       return factory.createPolygon();
-    
+
     LinearRing shell = readLinearRing(ordinateFlags);
+    // Grow with rings actually read; numRings is untrusted and must not
+    // size an allocation before the ring data has been seen.
+    List<LinearRing> holes = new ArrayList<>();
     for (int i = 0; i < numRings - 1; i++) {
-      holes[i] = readLinearRing(ordinateFlags);
+      holes.add(readLinearRing(ordinateFlags));
     }
-    return factory.createPolygon(shell, holes);
+    return factory.createPolygon(shell, holes.toArray(new LinearRing[0]));
   }
 
   private MultiPoint readMultiPoint(int SRID, int nestingDepth)
       throws IOException, ParseException
   {
     int numGeom = readNumField(FIELD_NUMELEMS);
-    Point[] geoms = new Point[numGeom];
+    List<Point> geoms = new ArrayList<>();
     for (int i = 0; i < numGeom; i++) {
       Geometry g = readGeometry(SRID, nestingDepth + 1);
       if (! (g instanceof Point))
         throw new ParseException(INVALID_GEOM_TYPE_MSG + "MultiPoint");
-      geoms[i] = (Point) g;
+      geoms.add((Point) g);
     }
-    return factory.createMultiPoint(geoms);
+    return factory.createMultiPoint(geoms.toArray(new Point[0]));
   }
 
   private MultiLineString readMultiLineString(int SRID, int nestingDepth)
       throws IOException, ParseException
   {
     int numGeom = readNumField(FIELD_NUMELEMS);
-    LineString[] geoms = new LineString[numGeom];
+    List<LineString> geoms = new ArrayList<>();
     for (int i = 0; i < numGeom; i++) {
       Geometry g = readGeometry(SRID, nestingDepth + 1);
       if (! (g instanceof LineString))
         throw new ParseException(INVALID_GEOM_TYPE_MSG + "MultiLineString");
-      geoms[i] = (LineString) g;
+      geoms.add((LineString) g);
     }
-    return factory.createMultiLineString(geoms);
+    return factory.createMultiLineString(geoms.toArray(new LineString[0]));
   }
 
   private MultiPolygon readMultiPolygon(int SRID, int nestingDepth)
       throws IOException, ParseException
   {
     int numGeom = readNumField(FIELD_NUMELEMS);
-    Polygon[] geoms = new Polygon[numGeom];
-
+    List<Polygon> geoms = new ArrayList<>();
     for (int i = 0; i < numGeom; i++) {
       Geometry g = readGeometry(SRID, nestingDepth + 1);
       if (! (g instanceof Polygon))
         throw new ParseException(INVALID_GEOM_TYPE_MSG + "MultiPolygon");
-      geoms[i] = (Polygon) g;
+      geoms.add((Polygon) g);
     }
-    return factory.createMultiPolygon(geoms);
+    return factory.createMultiPolygon(geoms.toArray(new Polygon[0]));
   }
 
   private GeometryCollection readGeometryCollection(int SRID, int nestingDepth)
       throws IOException, ParseException
   {
     int numGeom = readNumField(FIELD_NUMELEMS);
-    Geometry[] geoms = new Geometry[numGeom];
+    List<Geometry> geoms = new ArrayList<>();
     for (int i = 0; i < numGeom; i++) {
-      geoms[i] = readGeometry(SRID, nestingDepth + 1);
+      geoms.add(readGeometry(SRID, nestingDepth + 1));
     }
-    return factory.createGeometryCollection(geoms);
+    return factory.createGeometryCollection(geoms.toArray(new Geometry[0]));
   }
 
   private CoordinateSequence readCoordinateSequence(int size, EnumSet<Ordinate> ordinateFlags) throws IOException, ParseException
   {
+    // Read into a buffer that grows only as coordinates actually arrive.
+    // The claimed size comes from the input and, for a stream, has no
+    // length bound, so it must not size an allocation up front: a short
+    // header claiming a huge coordinate count would otherwise exhaust
+    // memory before any coordinate data is seen.
+    int capacity = Math.min(size, 1024);
+    double[] values = new double[capacity * inputDimension];
+    for (int i = 0; i < size; i++) {
+      if (i == capacity) {
+        int newCapacity = (int) Math.min((long) size, Math.max(1024L, capacity * 2L));
+        double[] grown = new double[newCapacity * inputDimension];
+        System.arraycopy(values, 0, grown, 0, values.length);
+        values = grown;
+        capacity = newCapacity;
+      }
+      readCoordinate();
+      System.arraycopy(ordValues, 0, values, i * inputDimension, inputDimension);
+    }
     CoordinateSequence seq = csFactory.create(size, inputDimension, ordinateFlags.contains(Ordinate.M) ? 1 : 0);
     int targetDim = seq.getDimension();
     if (targetDim > inputDimension)
       targetDim = inputDimension;
     for (int i = 0; i < size; i++) {
-      readCoordinate();
       for (int j = 0; j < targetDim; j++) {
-        seq.setOrdinate(i, j, ordValues[j]);
+        seq.setOrdinate(i, j, values[i * inputDimension + j]);
       }
     }
     return seq;

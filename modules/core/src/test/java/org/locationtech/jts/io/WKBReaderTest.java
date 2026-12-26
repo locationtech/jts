@@ -17,6 +17,8 @@ import org.locationtech.jts.geom.GeometryCollection;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.Polygon;
 
+import java.io.ByteArrayInputStream;
+
 import junit.framework.TestCase;
 import junit.textui.TestRunner;
 import org.locationtech.jts.geom.impl.PackedCoordinateSequenceFactory;
@@ -216,6 +218,28 @@ public class WKBReaderTest  extends TestCase
     String wkb = nest("010700000001000000", WKBReader.MAX_DEPTH);
     assertEquals(1, new WKBReader().read(WKBReader.hexToBytes(wkb)).getNumPoints());
     checkNestingDepthException(nest("010700000001000000", WKBReader.MAX_DEPTH + 1));
+  }
+
+  public void testHugeCountFromStream() throws Exception
+  {
+    // LineString header claiming 100,000,000 coordinates with no body.
+    // Reading from a stream must not allocate for the claimed count
+    // before coordinate data arrives.
+    byte[] header = WKBReader.hexToBytes("010200000000E1F505");
+    try {
+      new WKBReader().read(new InputStreamInStream(new ByteArrayInputStream(header)));
+      fail();
+    } catch (ParseException e) {
+      // expected: truncated input, not OutOfMemoryError
+    }
+    // GeometryCollection header claiming 100,000,000 elements
+    byte[] collectionHeader = WKBReader.hexToBytes("010700000000E1F505");
+    try {
+      new WKBReader().read(new InputStreamInStream(new ByteArrayInputStream(collectionHeader)));
+      fail();
+    } catch (ParseException e) {
+      // expected
+    }
   }
 
   public void testNestedMultiPoint()
