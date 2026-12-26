@@ -12,6 +12,7 @@
 package org.locationtech.jts.algorithm;
 
 import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.CoordinateSequence;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryCollection;
 import org.locationtech.jts.geom.LineString;
@@ -96,11 +97,10 @@ public class Centroid
       addPoint(geom.getCoordinate());
     }
     else if (geom instanceof LineString) {
-      addLineSegments(geom.getCoordinates());
+      addLineSegments(((LineString) geom).getCoordinateSequence());
     }
     else if (geom instanceof Polygon) {
-      Polygon poly = (Polygon) geom;
-      add(poly);
+      add((Polygon) geom);
     }
     else if (geom instanceof GeometryCollection) {
       GeometryCollection gc = (GeometryCollection) geom;
@@ -151,38 +151,42 @@ public class Centroid
     return cent;
   }
 
-  private void setAreaBasePoint(Coordinate basePt)
-  {
-      this.areaBasePt = basePt;
-  }
-  
   private void add(Polygon poly)
   {
-    addShell(poly.getExteriorRing().getCoordinates());
+    addShell(poly.getExteriorRing().getCoordinateSequence());
     for (int i = 0; i < poly.getNumInteriorRing(); i++) {
-      addHole(poly.getInteriorRingN(i).getCoordinates());
+      addHole(poly.getInteriorRingN(i).getCoordinateSequence());
     }
   }
 
-  private void addShell(Coordinate[] pts)
+  private void addShell(CoordinateSequence seq)
   {
-    if (pts.length > 0) 
-      setAreaBasePoint(pts[0]);
-    boolean isPositiveArea = ! Orientation.isCCW(pts);
-    for (int i = 0; i < pts.length - 1; i++) {
-      addTriangle(areaBasePt, pts[i], pts[i+1], isPositiveArea);
+    int n = seq.size();
+    if (n > 0)
+      areaBasePt = new Coordinate(seq.getX(0), seq.getY(0));
+    boolean isPositiveArea = ! Orientation.isCCW(seq);
+    Coordinate p1 = new Coordinate(), p2 = new Coordinate();
+    for (int i = 0; i < n - 1; i++) {
+      seq.getCoordinate(i, p1);
+      seq.getCoordinate(i + 1, p2);
+      addTriangle(areaBasePt, p1, p2, isPositiveArea);
     }
-    addLineSegments(pts);
+    addLineSegments(seq);
   }
-  
-  private void addHole(Coordinate[] pts)
+
+  private void addHole(CoordinateSequence seq)
   {
-    boolean isPositiveArea = Orientation.isCCW(pts);
-    for (int i = 0; i < pts.length - 1; i++) {
-      addTriangle(areaBasePt, pts[i], pts[i+1], isPositiveArea);
+    boolean isPositiveArea = Orientation.isCCW(seq);
+    int n = seq.size();
+    Coordinate p1 = new Coordinate(), p2 = new Coordinate();
+    for (int i = 0; i < n - 1; i++) {
+      seq.getCoordinate(i, p1);
+      seq.getCoordinate(i + 1, p2);
+      addTriangle(areaBasePt, p1, p2, isPositiveArea);
     }
-    addLineSegments(pts);
+    addLineSegments(seq);
   }
+
   private void addTriangle(Coordinate p0, Coordinate p1, Coordinate p2, boolean isPositiveArea)
   {
     double sign = (isPositiveArea) ? 1.0 : -1.0;
@@ -192,6 +196,7 @@ public class Centroid
     cg3.y += sign * area2 * triangleCent3.y;
     areasum2 += sign * area2;
   }
+
   /**
    * Computes three times the centroid of the triangle p1-p2-p3.
    * The factor of 3 is
@@ -215,30 +220,24 @@ public class Centroid
         (p3.x - p1.x) * (p2.y - p1.y);
   }
 
-  /**
-   * Adds the line segments defined by an array of coordinates
-   * to the linear centroid accumulators.
-   * 
-   * @param pts an array of {@link Coordinate}s
-   */
-  private void addLineSegments(Coordinate[] pts)
+  private void addLineSegments(CoordinateSequence seq)
   {
+    int n = seq.size();
     double lineLen = 0.0;
-    for (int i = 0; i < pts.length - 1; i++) {
-      double segmentLen = pts[i].distance(pts[i + 1]);
+    for (int i = 0; i < n - 1; i++) {
+      double x0 = seq.getX(i), y0 = seq.getY(i);
+      double x1 = seq.getX(i + 1), y1 = seq.getY(i + 1);
+      double dx = x1 - x0, dy = y1 - y0;
+      double segmentLen = Math.sqrt(dx * dx + dy * dy);
       if (segmentLen == 0.0)
         continue;
-      
       lineLen += segmentLen;
-
-      double midx = (pts[i].x + pts[i + 1].x) / 2;
-      lineCentSum.x += segmentLen * midx;
-      double midy = (pts[i].y + pts[i + 1].y) / 2;
-      lineCentSum.y += segmentLen * midy;
+      lineCentSum.x += segmentLen * (x0 + x1) / 2;
+      lineCentSum.y += segmentLen * (y0 + y1) / 2;
     }
     totalLength += lineLen;
-    if (lineLen == 0.0 && pts.length > 0)
-      addPoint(pts[0]);
+    if (lineLen == 0.0 && n > 0)
+      addPoint(seq.getX(0), seq.getY(0));
   }
 
   /**
@@ -250,6 +249,13 @@ public class Centroid
     ptCount += 1;
     ptCentSum.x += pt.x;
     ptCentSum.y += pt.y;
+  }
+
+  private void addPoint(double x, double y)
+  {
+    ptCount += 1;
+    ptCentSum.x += x;
+    ptCentSum.y += y;
   }
 
 
