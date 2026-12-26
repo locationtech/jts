@@ -12,6 +12,8 @@
 
 package org.locationtech.jts.simplify;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
 
@@ -32,6 +34,8 @@ import org.locationtech.jts.geom.LineSegment;
  */
 public class TaggedLineStringSimplifier
 {
+  private static final int NO_SPLIT = -1;
+
   private LineIntersector li = new RobustLineIntersector();
   private LineSegmentIndex inputIndex;
   private LineSegmentIndex outputIndex;
@@ -59,23 +63,51 @@ public class TaggedLineStringSimplifier
   {
     this.line = line;
     linePts = line.getParentCoordinates();
-    simplifySection(0, linePts.length - 1, 0, distanceTolerance);
+    simplifySections(0, linePts.length - 1, distanceTolerance);
     
     if (line.isRing() && CoordinateArrays.isRing(linePts)) {
       simplifyRingEndpoint(distanceTolerance);
     }
   }
 
-  private void simplifySection(int i, int j, int depth, double distanceTolerance)
+  /**
+   * Simplifies a section, splitting it as needed.
+   * A stack is used instead of recursion to avoid a StackOverflowError
+   * on long lines with many deep splits.
+   * Sections are processed in order along the line.
+   */
+  private void simplifySections(int start, int end, double distanceTolerance)
   {
-    depth += 1;
+    Deque<int[]> stack = new ArrayDeque<int[]>();
+    stack.push(new int[] { start, end, 1 });
+    while (! stack.isEmpty()) {
+      int[] section = stack.pop();
+      int i = section[0];
+      int j = section[1];
+      int depth = section[2];
+      int splitIndex = simplifySection(i, j, depth, distanceTolerance);
+      if (splitIndex != NO_SPLIT) {
+        //-- push the left section last, so that it is processed first
+        stack.push(new int[] { splitIndex, j, depth + 1 });
+        stack.push(new int[] { i, splitIndex, depth + 1 });
+      }
+    }
+  }
+
+  /**
+   * Adds a section to the result as a single segment, if possible.
+   *
+   * @return the index at which the section must be split, or NO_SPLIT
+   */
+  private int simplifySection(int i, int j, int depth, double distanceTolerance)
+  {
     //-- if section has only one segment just keep the segment
     if ((i+1) == j) {
       LineSegment newSeg = line.getSegment(i);
       line.addToResult(newSeg);
       //-- do not add segment to output index, since it is unchanged
       //-- leave the segment in the input index, for efficiency
-      return;
+      return NO_SPLIT;
     }
 
     boolean isValidToSimplify = true;
@@ -111,10 +143,9 @@ public class TaggedLineStringSimplifier
     if (isValidToSimplify) {
       LineSegment newSeg = flatten(i, j);
       line.addToResult(newSeg);
-      return;
+      return NO_SPLIT;
     }
-    simplifySection(i, furthestPtIndex, depth, distanceTolerance);
-    simplifySection(furthestPtIndex, j, depth, distanceTolerance);
+    return furthestPtIndex;
   }
 
   /**
@@ -151,7 +182,8 @@ public class TaggedLineStringSimplifier
     seg.p0 = pts[i];
     seg.p1 = pts[j];
     double maxDist = -1.0;
-    int maxIndex = i;
+    //-- must be inside the section, so that splitting ends even if all distances are NaN
+    int maxIndex = i + 1;
     for (int k = i + 1; k < j; k++) {
       Coordinate midPt = pts[k];
       double distance = seg.distance(midPt);
