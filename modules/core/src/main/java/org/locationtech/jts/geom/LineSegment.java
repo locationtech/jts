@@ -693,10 +693,10 @@ public class LineSegment
    */
   public int hashCode() {
     int hash = 17;
-    hash = hash * 29 + Double.hashCode(p0.x);
-    hash = hash * 29 + Double.hashCode(p0.y);
-    hash = hash * 29 + Double.hashCode(p1.x);
-    hash = hash * 29 + Double.hashCode(p1.y);
+    hash = hash * 29 + Coordinate.hashCode(p0.x);
+    hash = hash * 29 + Coordinate.hashCode(p0.y);
+    hash = hash * 29 + Coordinate.hashCode(p1.x);
+    hash = hash * 29 + Coordinate.hashCode(p1.y);
     return hash;
   }
 

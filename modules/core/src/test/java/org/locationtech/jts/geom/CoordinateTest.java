@@ -254,4 +254,14 @@ public class CoordinateTest extends TestCase
       assertTrue( Double.isNaN(coord.getM()));      
   }
 
+  public void testHashCodeNegativeZero() {
+    Coordinate p = new Coordinate(0.0, 1);
+    Coordinate pNeg = new Coordinate(-0.0, 1);
+    assertEquals(p, pNeg);
+    assertEquals(p.hashCode(), pNeg.hashCode());
+    LineSegment seg = new LineSegment(p, new Coordinate(5, 5));
+    LineSegment segNeg = new LineSegment(pNeg, new Coordinate(5, 5));
+    assertEquals(seg, segNeg);
+    assertEquals(seg.hashCode(), segNeg.hashCode());
+  }
 }
