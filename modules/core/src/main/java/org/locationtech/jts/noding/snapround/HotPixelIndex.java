@@ -131,31 +131,31 @@ class HotPixelIndex {
    * @return the HotPixel for the point
    */
   public HotPixel add(Coordinate p) {
-    // TODO: is there a faster way of doing this?
     Coordinate pRound = round(p);
-
-    HotPixel hp = find(pRound);
+    /**
+     * A new pixel is initially set to NOT be a node
+     * (but may become one later on).
+     */
+    HotPixel hp = new HotPixel(pRound, scaleFactor);
+    HotPixel indexedPixel = (HotPixel) index.insert(pRound, hp).getData();
     /**
      * Hot Pixels which are added more than once
      * must have more than one vertex in them
      * and thus must be nodes.
      */
-    if (hp != null) {
-      hp.setToNode();
-      return hp;
+    if (indexedPixel != hp) {
+      indexedPixel.setToNode();
     }
-
-    /**
-     * A pixel containing the point was not found, so create a new one.
-     * It is initially set to NOT be a node
-     * (but may become one later on).
-     */
-    hp = new HotPixel(pRound, scaleFactor);
-    index.insert(hp.getCoordinate(), hp);
-    return hp;
+    return indexedPixel;
   }
 
-  private HotPixel find(Coordinate pixelPt) {
+  /**
+   * Finds the hot pixel with a given centre point.
+   *
+   * @param pixelPt a point rounded to the precision model
+   * @return the hot pixel, or null if there is none at the point
+   */
+  HotPixel find(Coordinate pixelPt) {
     KdNode kdNode = index.query(pixelPt);
     if (kdNode == null)
       return null;
