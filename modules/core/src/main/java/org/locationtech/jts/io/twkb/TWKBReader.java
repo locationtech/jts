@@ -11,7 +11,6 @@
  */
 package org.locationtech.jts.io.twkb;
 
-import java.io.ByteArrayInputStream;
 import java.io.DataInput;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -71,7 +70,7 @@ public class TWKBReader {
     }
 
     public Geometry read(byte[] bytes) throws ParseException {
-        return read(new DataInputStream(new ByteArrayInputStream(bytes)),
+        return read(new DataInputStream(new ByteStream(bytes)),
             new Budget(bytes.length));
     }
 
@@ -310,13 +309,16 @@ public class TWKBReader {
 
         CoordinateSequence sequence = createCoordinateSequence(factory, size, header);
         final int dimensions = header.getDimensions();
+        final double[] scale = new double[dimensions];
+        for (int d = 0; d < dimensions; d++) {
+            scale[d] = Math.pow(10, header.getPrecision(d));
+        }
         for (int coordIndex = 0; coordIndex < size; coordIndex++) {
             for (int ordinateIndex = 0; ordinateIndex < dimensions; ordinateIndex++) {
-                int precision = header.getPrecision(ordinateIndex);
                 long prevValue = prev[ordinateIndex];
                 long delta = Varint.readSignedVarLong(in);
                 long preciseOrdinate = delta + prevValue;
-                double ordinate = preciseOrdinate / Math.pow(10, precision);
+                double ordinate = preciseOrdinate / scale[ordinateIndex];
                 prev[ordinateIndex] = preciseOrdinate;
                 sequence.setOrdinate(coordIndex, ordinateIndex, ordinate);
             }
@@ -341,5 +343,23 @@ public class TWKBReader {
                 + " measures, returned " + sequence.getMeasures());
         }
         return sequence;
+    }
+
+    /**
+     * Unsynchronized alternative to ByteArrayInputStream, while
+     * ByteArrayInStream would require an adaptor.
+     */
+    private static final class ByteStream extends InputStream {
+        private final byte[] bytes;
+        private int position;
+
+        ByteStream(byte[] bytes) {
+            this.bytes = bytes;
+        }
+
+        @Override
+        public int read() {
+            return position < bytes.length ? bytes[position++] & 0xff : -1;
+        }
     }
 }
