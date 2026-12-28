@@ -23,7 +23,7 @@ Distributions for older JTS versions can be obtained at the
 
 ### API Changes
 
-* Move TWKB `org.locationtech.jts.io.twkb` package from `jts-io-common` to `jts-core`
+* Move TWKB `org.locationtech.jts.io.twkb` package from `jts-io-common` to `jts-core` (#1277)
 
 ### New Features
 
