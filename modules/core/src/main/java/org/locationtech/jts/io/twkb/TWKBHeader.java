@@ -14,6 +14,7 @@ package org.locationtech.jts.io.twkb;
 import java.util.Objects;
 import java.util.function.Function;
 
+import org.locationtech.jts.geom.CoordinateSequence;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryCollection;
 import org.locationtech.jts.geom.GeometryFactory;
@@ -253,6 +254,13 @@ class TWKBHeader {
 
     public int getDimensions() {
         return 2 + (hasZ ? 1 : 0) + (hasM ? 1 : 0);
+    }
+
+    double getOrdinate(CoordinateSequence seq, int index, int dimensionIndex) {
+        if (dimensionIndex < 2) {
+            return seq.getOrdinate(index, dimensionIndex);
+        }
+        return hasZ && dimensionIndex == 2 ? seq.getZ(index) : seq.getM(index);
     }
 
     public int getPrecision(final int dimensionIndex) {

@@ -165,6 +165,50 @@ public class TWKBWriterTest {
         check("GEOMETRYCOLLECTION EMPTY", 0, 0, 0, true, withBbox, "071200");
     }
 
+    public @Test void testEmptyFirstMember() throws ParseException {
+        check("MULTIPOINT Z (EMPTY, (1 2 3))", 0, 0, 0, false, false, "04080101020406");
+        check("MULTILINESTRING Z (EMPTY, (1 2 3, 4 5 6))", 0, 0, 0, false, false,
+                "050801020002020406060606");
+        check("MULTILINESTRING ZM (EMPTY, (1 2 3 4, 4 5 6 7))", 0, 0, 0, false, false,
+                "0508030200020204060806060606");
+        check("MULTIPOLYGON Z (EMPTY, ((0 0 1, 0 9 1, 9 9 1, 0 0 1)))", 0, 0, 0, false, false,
+                "06080102000104000002001200120000111100");
+        check("GEOMETRYCOLLECTION Z (POINT Z EMPTY, POINT Z (1 2 3))", 0, 0, 0, false, false,
+                "07080102011801010801020406");
+    }
+
+    public @Test void testEncodeZ() {
+        writer.setEncodeZ(false);
+        checkEncodedAs("POINT Z (1 2 3)", "POINT (1 2)");
+        checkEncodedAs("POINT ZM (1 2 3 4)", "POINT M (1 2 4)");
+        checkEncodedAs("LINESTRING ZM (1 2 3 4, 5 6 7 8)", "LINESTRING M (1 2 4, 5 6 8)");
+        checkEncodedAs("MULTIPOINT ZM ((1 2 3 4), (5 6 7 8))", "MULTIPOINT M ((1 2 4), (5 6 8))");
+        checkEncodedAs("GEOMETRYCOLLECTION ZM (POINT ZM (1 2 3 4))",
+                "GEOMETRYCOLLECTION M (POINT M (1 2 4))");
+    }
+
+    public @Test void testEncodeM() {
+        writer.setEncodeM(false);
+        checkEncodedAs("POINT M (1 2 4)", "POINT (1 2)");
+        checkEncodedAs("POINT ZM (1 2 3 4)", "POINT Z (1 2 3)");
+        checkEncodedAs("LINESTRING ZM (1 2 3 4, 5 6 7 8)", "LINESTRING Z (1 2 3, 5 6 7)");
+    }
+
+    public @Test void testEncodeZMNotPresent() {
+        writer.setEncodeZ(true).setEncodeM(true);
+        checkEncodedAs("POINT (1 2)", "POINT (1 2)");
+    }
+
+    private void checkEncodedAs(String inputWKT, String expectedWKT) {
+        for (boolean includeBbox : new boolean[] { false, true }) {
+            byte[] expected = new TWKBWriter().setIncludeBbox(includeBbox)
+                    .write(testSupport.parseWKT(expectedWKT));
+            byte[] actual = writer.setIncludeBbox(includeBbox)
+                    .write(testSupport.parseWKT(inputWKT));
+            assertEquals(testSupport.toHexString(expected), testSupport.toHexString(actual));
+        }
+    }
+
     public @Test void testPoints() {
         testEncode(testSupport.getPoints());
     }

@@ -19,7 +19,7 @@ import org.locationtech.jts.geom.CoordinateSequenceFilter;
  */
 class BoundsExtractor implements CoordinateSequenceFilter {
 
-    private final int dimensions;
+    private final TWKBHeader header;
 
     double[] ordinates = new double[]{
         Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY,
@@ -28,14 +28,14 @@ class BoundsExtractor implements CoordinateSequenceFilter {
         Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY
     };
 
-    BoundsExtractor(int dimensions) {
-        this.dimensions = dimensions;
+    BoundsExtractor(TWKBHeader header) {
+        this.header = header;
     }
 
     public @Override
     void filter(final CoordinateSequence seq, final int coordIndex) {
-        for (int ordinateIndex = 0; ordinateIndex < dimensions; ordinateIndex++) {
-            final double ordinate = seq.getOrdinate(coordIndex, ordinateIndex);
+        for (int ordinateIndex = 0; ordinateIndex < header.getDimensions(); ordinateIndex++) {
+            final double ordinate = header.getOrdinate(seq, coordIndex, ordinateIndex);
             final int minIndex = 2 * ordinateIndex;
             final int maxIndex = minIndex + 1;
             ordinates[minIndex] = Math.min(ordinates[minIndex], ordinate);

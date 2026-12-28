@@ -49,6 +49,10 @@ public class TWKBWriter {
         .setHasBBOX(false)
         .setHasSize(false);
 
+    private boolean encodeZ = true;
+
+    private boolean encodeM = true;
+
     /**
      * Number of base-10 decimal places stored for X and Y dimensions.
      * <p>
@@ -66,13 +70,19 @@ public class TWKBWriter {
         return this;
     }
 
+    /**
+     * Whether to write the Z dimension of geometries that have one. Defaults to {@code true}
+     */
     public TWKBWriter setEncodeZ(boolean includeZDimension) {
-        paramsHeader = paramsHeader.setHasZ(includeZDimension);
+        encodeZ = includeZDimension;
         return this;
     }
 
+    /**
+     * Whether to write the M dimension of geometries that have one. Defaults to {@code true}
+     */
     public TWKBWriter setEncodeM(boolean includeMDimension) {
-        paramsHeader = paramsHeader.setHasM(includeMDimension);
+        encodeM = includeMDimension;
         return this;
     }
 
@@ -251,7 +261,7 @@ public class TWKBWriter {
         CoordinateSequence seq = geom.getCoordinateSequence();
         int dimensions = header.getDimensions();
         for (int d = 0; d < dimensions; d++) {
-            writeOrdinate(seq.getOrdinate(0, d), 0L, header.getPrecision(d), out);
+            writeOrdinate(header.getOrdinate(seq, 0, d), 0L, header.getPrecision(d), out);
         }
     }
 
@@ -270,7 +280,7 @@ public class TWKBWriter {
             nPointsRemaining--;
             for (int ordinateIndex = 0; ordinateIndex < dimensions; ordinateIndex++) {
                 int precision = header.getPrecision(ordinateIndex);
-                double ordinate = coordinateSequence.getOrdinate(coordIndex, ordinateIndex);
+                double ordinate = header.getOrdinate(coordinateSequence, coordIndex, ordinateIndex);
                 long preciseOrdinate = makePrecise(ordinate, precision);
                 delta[ordinateIndex] = preciseOrdinate - prev[ordinateIndex];
                 prev[ordinateIndex] = preciseOrdinate;
@@ -375,7 +385,7 @@ public class TWKBWriter {
     private void writeBbox(Geometry geom, DataOutput out, TWKBHeader header)
         throws IOException {
         final int dimensions = header.getDimensions();
-        final double[] boundsCoordinates = computeEnvelope(geom, dimensions);
+        final double[] boundsCoordinates = computeEnvelope(geom, header);
 
         for (int d = 0; d < dimensions; d++) {
             final int precision = header.getPrecision(d);
@@ -386,13 +396,13 @@ public class TWKBWriter {
         }
     }
 
-    private static double[] computeEnvelope(Geometry geom, int dimensions) {
-        BoundsExtractor extractor = new BoundsExtractor(dimensions);
+    private static double[] computeEnvelope(Geometry geom, TWKBHeader header) {
+        BoundsExtractor extractor = new BoundsExtractor(header);
         geom.apply(extractor);
         return extractor.ordinates;
     }
 
-    private static TWKBHeader setDimensions(Geometry g, TWKBHeader header) {
+    private TWKBHeader setDimensions(Geometry g, TWKBHeader header) {
         if (g.isEmpty()) {
             return header.setHasZ(false).setHasM(false);
         }
@@ -405,13 +415,15 @@ public class TWKBWriter {
         if (g instanceof Polygon) {
             return setDimensions(((Polygon) g).getExteriorRing().getCoordinateSequence(), header);
         }
-        return setDimensions(g.getGeometryN(0), header);
+        int i = 0;
+        while (g.getGeometryN(i).isEmpty()) {
+            i++;
+        }
+        return setDimensions(g.getGeometryN(i), header);
     }
 
-    private static TWKBHeader setDimensions(CoordinateSequence seq, TWKBHeader header) {
-        boolean hasZ = seq.hasZ();
-        boolean hasM = seq.hasM();
-        return header.setHasZ(hasZ).setHasM(hasM);
+    private TWKBHeader setDimensions(CoordinateSequence seq, TWKBHeader header) {
+        return header.setHasZ(encodeZ && seq.hasZ()).setHasM(encodeM && seq.hasM());
     }
 
     private static class BufferedDataOutput extends DataOutputStream {
