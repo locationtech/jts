@@ -143,6 +143,31 @@ public class HPRtreeTest extends TestCase {
     queryGrid( 100, new HPRtree(2) );
   }
 
+  /**
+   * Tests that a node covers only its own items or child nodes.
+   */
+  public void testNodeBounds() {
+    HPRtree t = new HPRtree(2);
+    for (int i = 0; i < 80; i += 10) {
+      t.insert(new Envelope(i, i, i, i), i);
+    }
+    t.build();
+    Envelope[] bounds = t.getBounds();
+    assertEquals(6, bounds.length);
+    //-- leaf nodes
+    checkDiagonal(0, 10, bounds[0]);
+    checkDiagonal(20, 30, bounds[1]);
+    checkDiagonal(40, 50, bounds[2]);
+    checkDiagonal(60, 70, bounds[3]);
+    //-- upper layer
+    checkDiagonal(0, 30, bounds[4]);
+    checkDiagonal(40, 70, bounds[5]);
+  }
+
+  private void checkDiagonal(double min, double max, Envelope actual) {
+    assertEquals(new Envelope(min, max, min, max), actual);
+  }
+
   private void queryGrid(int size, HPRtree t) {
     for (int i = 0; i < size; i++ ) {
       t.insert(new Envelope(i, i+1, i, i+1), i);
