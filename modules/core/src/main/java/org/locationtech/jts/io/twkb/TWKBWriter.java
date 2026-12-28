@@ -269,6 +269,10 @@ public class TWKBWriter {
         DataOutput out, TWKBHeader header, long[] prev, int minNPoints) throws IOException {
 
         final int dimensions = header.getDimensions();
+        final double[] scale = new double[dimensions];
+        for (int d = 0; d < dimensions; d++) {
+            scale[d] = Math.pow(10, header.getPrecision(d));
+        }
         long[] delta = new long[dimensions];
         int nPoints = 0;
         int nPointsRemaining = coordinateSequence.size();
@@ -279,9 +283,8 @@ public class TWKBWriter {
             long diff = 0;
             nPointsRemaining--;
             for (int ordinateIndex = 0; ordinateIndex < dimensions; ordinateIndex++) {
-                int precision = header.getPrecision(ordinateIndex);
                 double ordinate = header.getOrdinate(coordinateSequence, coordIndex, ordinateIndex);
-                long preciseOrdinate = makePrecise(ordinate, precision);
+                long preciseOrdinate = makePrecise(ordinate, scale[ordinateIndex]);
                 delta[ordinateIndex] = preciseOrdinate - prev[ordinateIndex];
                 prev[ordinateIndex] = preciseOrdinate;
                 diff += Math.abs(delta[ordinateIndex]);
@@ -302,14 +305,14 @@ public class TWKBWriter {
     }
 
     private long writeOrdinate(double ordinate, long previousOrdinateValue, int precision, DataOutput out) throws IOException {
-        long preciseOrdinate = makePrecise(ordinate, precision);
+        long preciseOrdinate = makePrecise(ordinate, Math.pow(10, precision));
         long delta = preciseOrdinate - previousOrdinateValue;
         writeSignedVarLong(delta, out);
         return preciseOrdinate;
     }
 
-    private long makePrecise(double value, int precision) {
-        return Math.round(value * Math.pow(10, precision));
+    private long makePrecise(double value, double scale) {
+        return Math.round(value * scale);
     }
 
     private void writeLineString(LineString geom, DataOutput out, TWKBHeader header,
