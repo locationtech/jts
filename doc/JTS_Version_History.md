@@ -94,6 +94,7 @@ Distributions for older JTS versions can be obtained at the
 * Improve `RelateNG` performance for prepared predicates requiring self-noding (#1263)
 * Use `CoordinateSequence` ordinates in Centroid calculation and LineString normalization (#1287)
 * Improve `SnapRoundingNoder` performance with simpler hot pixel lookups (#1289)
+* Improve `MCIndexNoder` performance by visiting overlapping chains directly (#1293)
 
 ## JTS TestBuilder
 
