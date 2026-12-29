@@ -81,6 +81,7 @@ Distributions for older JTS versions can be obtained at the
 * Ignore repeated interior vertices when testing simplicity (#1267)
 * Preserve open line end segments in buffers (#1272)
 * Fix `TWKBWriter` to respect `setEncodeZ` and `setEncodeM`, and keep Z and M when the first element is empty (#1294)
+* Fix HPRtree node bounds to cover only their own items (#1292)
 
 ### Performance Improvements
 
