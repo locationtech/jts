@@ -11,7 +11,6 @@
  */
 package org.locationtech.jts.io.twkb;
 
-import java.io.DataInput;
 import java.io.IOException;
 
 import org.locationtech.jts.io.ParseException;
@@ -38,7 +37,7 @@ final class Budget {
      * Each counted item is encoded in at least minBytes distinct bytes, so the total of
      * all counts cannot exceed the input size.
      */
-    int readCount(DataInput in, int minBytes, String fieldName)
+    int readCount(TWKBInput in, int minBytes, String fieldName)
         throws IOException, ParseException {
         final int count = Varint.readUnsignedVarInt(in);
         remaining -= Integer.toUnsignedLong(count) * minBytes;

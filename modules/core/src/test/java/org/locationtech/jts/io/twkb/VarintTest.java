@@ -21,11 +21,6 @@ import static org.locationtech.jts.io.twkb.Varint.writeSignedVarLong;
 import static org.locationtech.jts.io.twkb.Varint.writeUnsignedVarInt;
 import static org.locationtech.jts.io.twkb.Varint.writeUnsignedVarLong;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.DataInput;
-import java.io.DataInputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
 
 import org.junit.Test;
@@ -41,9 +36,9 @@ public class VarintTest {
     }
 
     private void checkSignedVarInt(final int value) throws IOException {
-        ByteArrayDataOutput out = newDataOutput();
+        TWKBOutput out = new TWKBOutput();
         writeSignedVarInt(value, out);
-        int read = readSignedVarInt(newDataInput(out.toByteArray()));
+        int read = readSignedVarInt(new TWKBInput(out.toByteArray()));
         assertEquals(value, read);
     }
 
@@ -54,9 +49,9 @@ public class VarintTest {
     }
 
     private void checkUnsignedVarInt(final int value) throws IOException {
-        ByteArrayDataOutput out = newDataOutput();
+        TWKBOutput out = new TWKBOutput();
         writeUnsignedVarInt(value, out);
-        int read = readUnsignedVarInt(newDataInput(out.toByteArray()));
+        int read = readUnsignedVarInt(new TWKBInput(out.toByteArray()));
         assertEquals(value, read);
     }
 
@@ -69,9 +64,9 @@ public class VarintTest {
     }
 
     private void checkSignedVarLong(final long value) throws IOException {
-        ByteArrayDataOutput out = newDataOutput();
+        TWKBOutput out = new TWKBOutput();
         writeSignedVarLong(value, out);
-        long read = readSignedVarLong(newDataInput(out.toByteArray()));
+        long read = readSignedVarLong(new TWKBInput(out.toByteArray()));
         assertEquals(value, read);
     }
 
@@ -82,27 +77,9 @@ public class VarintTest {
     }
 
     private void checkUnsignedVarLong(final long value) throws IOException {
-        ByteArrayDataOutput out = newDataOutput();
+        TWKBOutput out = new TWKBOutput();
         writeUnsignedVarLong(value, out);
-        long read = readUnsignedVarLong(newDataInput(out.toByteArray()));
+        long read = readUnsignedVarLong(new TWKBInput(out.toByteArray()));
         assertEquals(value, read);
-    }
-
-    private DataInput newDataInput(byte[] buffer) {
-        return new DataInputStream(new ByteArrayInputStream(buffer));
-    }
-
-    private static class ByteArrayDataOutput extends DataOutputStream {
-        ByteArrayDataOutput(ByteArrayOutputStream out) {
-            super(out);
-        }
-
-        public byte[] toByteArray() {
-            return ((ByteArrayOutputStream) super.out).toByteArray();
-        }
-    }
-
-    private ByteArrayDataOutput newDataOutput() {
-        return new ByteArrayDataOutput(new ByteArrayOutputStream());
     }
 }

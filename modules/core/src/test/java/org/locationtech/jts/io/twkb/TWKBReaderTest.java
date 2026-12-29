@@ -163,6 +163,15 @@ public class TWKBReaderTest {
         checkParseException("0200FFFFFFFFFFFF");
     }
 
+    public @Test void testTruncatedInput() {
+        // point, stops before the metadata byte
+        checkParseException("01");
+        // point with x = 1, y is missing
+        checkParseException("010002");
+        // line of 3 points (10 20, 30 40, 50 60), the last y is missing
+        checkParseException("0200031428282828");
+    }
+
     public @Test void testNestedCountsExceedInput() {
         // each count fits the 13 byte input, but their total does not
         try {
