@@ -252,6 +252,18 @@ class TWKBHeader {
      */
     private int geometryBodySize;
 
+    /** Powers of ten for the precisions TWKB can encode, -8 to 7 */
+    private static final double[] SCALES = new double[16];
+    static {
+        for (int i = 0; i < SCALES.length; i++) {
+            SCALES[i] = Math.pow(10, i - 8);
+        }
+    }
+
+    double getScale(int dimensionIndex) {
+        return SCALES[getPrecision(dimensionIndex) + 8];
+    }
+
     public int getDimensions() {
         return 2 + (hasZ ? 1 : 0) + (hasM ? 1 : 0);
     }

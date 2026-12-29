@@ -19,8 +19,6 @@
  */
 package org.locationtech.jts.io.twkb;
 
-import java.io.DataInput;
-import java.io.DataOutput;
 import java.io.IOException;
 
 /**
@@ -62,13 +60,13 @@ final class Varint {
      * Encodes a value using the variable-length encoding from
      * <a href="http://code.google.com/apis/protocolbuffers/docs/encoding.html"> Google Protocol
      * Buffers</a>. It uses zig-zag encoding to efficiently encode signed values. If values are
-     * known to be nonnegative, {@link #writeUnsignedVarLong(long, DataOutput)} should be used.
+     * known to be nonnegative, {@link #writeUnsignedVarLong(long, TWKBOutput)} should be used.
      *
      * @param value value to encode
      * @param out to write bytes to
-     * @throws IOException if {@link DataOutput} throws {@link IOException}
+     * @throws IOException if {@link TWKBOutput} throws {@link IOException}
      */
-    public static void writeSignedVarLong(long value, DataOutput out) throws IOException {
+    public static void writeSignedVarLong(long value, TWKBOutput out) throws IOException {
         // Great trick from http://code.google.com/apis/protocolbuffers/docs/encoding.html#types
         writeUnsignedVarLong(zigZagEncode(value), out);
     }
@@ -77,14 +75,14 @@ final class Varint {
      * Encodes a value using the variable-length encoding from
      * <a href="http://code.google.com/apis/protocolbuffers/docs/encoding.html"> Google Protocol
      * Buffers</a>. Zig-zag is not used, so input must not be negative. If values can be negative,
-     * use {@link #writeSignedVarLong(long, DataOutput)} instead. This method treats negative input
+     * use {@link #writeSignedVarLong(long, TWKBOutput)} instead. This method treats negative input
      * as like a large unsigned value.
      *
      * @param value value to encode
      * @param out to write bytes to
-     * @throws IOException if {@link DataOutput} throws {@link IOException}
+     * @throws IOException if {@link TWKBOutput} throws {@link IOException}
      */
-    public static void writeUnsignedVarLong(long value, DataOutput out) throws IOException {
+    public static void writeUnsignedVarLong(long value, TWKBOutput out) throws IOException {
         while ((value & 0xFFFFFFFFFFFFFF80L) != 0L) {
             out.writeByte(((int) value & 0x7F) | 0x80);
             value >>>= 7;
@@ -93,18 +91,18 @@ final class Varint {
     }
 
     /**
-     * @see #writeSignedVarLong(long, DataOutput)
+     * @see #writeSignedVarLong(long, TWKBOutput)
      */
-    public static void writeSignedVarInt(int value, DataOutput out) throws IOException {
+    public static void writeSignedVarInt(int value, TWKBOutput out) throws IOException {
         // Great trick from http://code.google.com/apis/protocolbuffers/docs/encoding.html#types
         writeUnsignedVarInt(zigZagEncode(value), out);
     }
 
     /**
      * @return how many bytes have been written
-     * @see #writeUnsignedVarLong(long, DataOutput)
+     * @see #writeUnsignedVarLong(long, TWKBOutput)
      */
-    public static void writeUnsignedVarInt(int value, DataOutput out) throws IOException {
+    public static void writeUnsignedVarInt(int value, TWKBOutput out) throws IOException {
         while ((value & 0xFFFFFF80) != 0L) {
             out.writeByte((value & 0x7F) | 0x80);
             value >>>= 7;
@@ -115,12 +113,12 @@ final class Varint {
     /**
      * @param in to read bytes from
      * @return decode value
-     * @throws IOException if {@link DataInput} throws {@link IOException}
+     * @throws IOException if {@link TWKBInput} throws {@link IOException}
      * @throws IllegalArgumentException if variable-length value does not terminate after 9 bytes
      *         have been read
-     * @see #writeSignedVarLong(long, DataOutput)
+     * @see #writeSignedVarLong(long, TWKBOutput)
      */
-    public static long readSignedVarLong(DataInput in) throws IOException {
+    public static long readSignedVarLong(TWKBInput in) throws IOException {
         long raw = readUnsignedVarLong(in);
         // This undoes the trick in writeSignedVarLong()
         long temp = (((raw << 63) >> 63) ^ raw) >> 1;
@@ -133,12 +131,12 @@ final class Varint {
     /**
      * @param in to read bytes from
      * @return decode value
-     * @throws IOException if {@link DataInput} throws {@link IOException}
+     * @throws IOException if {@link TWKBInput} throws {@link IOException}
      * @throws IllegalArgumentException if variable-length value does not terminate after 9 bytes
      *         have been read
-     * @see #writeUnsignedVarLong(long, DataOutput)
+     * @see #writeUnsignedVarLong(long, TWKBOutput)
      */
-    public static long readUnsignedVarLong(DataInput in) throws IOException {
+    public static long readUnsignedVarLong(TWKBInput in) throws IOException {
         long value = 0L;
         int i = 0;
         long b;
@@ -156,10 +154,10 @@ final class Varint {
     /**
      * @throws IllegalArgumentException if variable-length value does not terminate after 5 bytes
      *         have been read
-     * @throws IOException if {@link DataInput} throws {@link IOException}
-     * @see #readSignedVarLong(DataInput)
+     * @throws IOException if {@link TWKBInput} throws {@link IOException}
+     * @see #readSignedVarLong(TWKBInput)
      */
-    public static int readSignedVarInt(DataInput in) throws IOException {
+    public static int readSignedVarInt(TWKBInput in) throws IOException {
         int raw = readUnsignedVarInt(in);
         // This undoes the trick in writeSignedVarInt()
         int temp = (((raw << 31) >> 31) ^ raw) >> 1;
@@ -172,10 +170,10 @@ final class Varint {
     /**
      * @throws IllegalArgumentException if variable-length value does not terminate after 5 bytes
      *         have been read
-     * @throws IOException if {@link DataInput} throws {@link IOException}
-     * @see #readUnsignedVarLong(DataInput)
+     * @throws IOException if {@link TWKBInput} throws {@link IOException}
+     * @see #readUnsignedVarLong(TWKBInput)
      */
-    public static int readUnsignedVarInt(DataInput in) throws IOException {
+    public static int readUnsignedVarInt(TWKBInput in) throws IOException {
         int value = 0;
         int i = 0;
         int b;

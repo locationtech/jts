@@ -14,7 +14,6 @@ package org.locationtech.jts.io.twkb;
 import static org.locationtech.jts.io.twkb.Varint.writeSignedVarLong;
 import static org.locationtech.jts.io.twkb.Varint.writeUnsignedVarInt;
 
-import java.io.ByteArrayOutputStream;
 import java.io.DataOutput;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -135,9 +134,9 @@ public class TWKBWriter {
     }
 
     public byte[] write(Geometry geom) {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        TWKBOutput out = new TWKBOutput();
         try {
-            write(geom, out);
+            write(geom, out, paramsHeader, false);
         } catch (IOException ex) {
             throw new RuntimeException("Unexpected IOException caught: " + ex.getMessage(), ex);
         }
@@ -150,24 +149,23 @@ public class TWKBWriter {
 
     public void write(Geometry geom, DataOutput out) throws IOException {
         Objects.requireNonNull(geom, "geometry is null");
-        write(geom, out, paramsHeader, false);
+        write(geom, new TWKBOutput(out), paramsHeader, false);
     }
 
-    private TWKBHeader write(Geometry geometry, DataOutput out, TWKBHeader params,
+    private TWKBHeader write(Geometry geometry, TWKBOutput out, TWKBHeader params,
         boolean forcePreserveHeaderDimensions) throws IOException {
         Objects.requireNonNull(geometry, "Geometry is null");
-        Objects.requireNonNull(out, "DataOutput is null");
         Objects.requireNonNull(params, "TWKBHeader is null");
 
         TWKBHeader header = prepareHeader(geometry, new TWKBHeader(params), forcePreserveHeaderDimensions);
 
         if (header.hasSize()) {
-            BufferedDataOutput bufferedBody = new BufferedDataOutput();
+            TWKBOutput bufferedBody = new TWKBOutput();
             writeGeometryBody(geometry, bufferedBody, header);
             int bodySize = bufferedBody.size();
             header = header.setGeometryBodySize(bodySize);
             writeHeaderTo(header, out);
-            out.write(bufferedBody.content());
+            out.write(bufferedBody);
         } else {
             writeHeaderTo(header, out);
             writeGeometryBody(geometry, out, header);
@@ -175,7 +173,7 @@ public class TWKBWriter {
         return header;
     }
 
-    private static void writeHeaderTo(TWKBHeader header, DataOutput out) throws IOException {
+    private static void writeHeaderTo(TWKBHeader header, TWKBOutput out) throws IOException {
         Objects.requireNonNull(out);
         final int typeAndPrecisionHeader;
         final int metadataHeader;
@@ -219,7 +217,7 @@ public class TWKBWriter {
         return header;
     }
 
-    private void writeGeometryBody(Geometry geom, DataOutput out, TWKBHeader header)
+    private void writeGeometryBody(Geometry geom, TWKBOutput out, TWKBHeader header)
         throws IOException {
         if (header.isEmpty()) {
             return;
@@ -255,29 +253,29 @@ public class TWKBWriter {
         }
     }
 
-    private void writePoint(Point geom, DataOutput out, TWKBHeader header)
+    private void writePoint(Point geom, TWKBOutput out, TWKBHeader header)
         throws IOException {
         assert !geom.isEmpty();
         CoordinateSequence seq = geom.getCoordinateSequence();
         int dimensions = header.getDimensions();
         for (int d = 0; d < dimensions; d++) {
-            writeOrdinate(header.getOrdinate(seq, 0, d), 0L, header.getPrecision(d), out);
+            writeOrdinate(header.getOrdinate(seq, 0, d), 0L, header.getScale(d), out);
         }
     }
 
     private void writeCoordinateSequence(CoordinateSequence coordinateSequence,
-        DataOutput out, TWKBHeader header, long[] prev, int minNPoints) throws IOException {
+        TWKBOutput out, TWKBHeader header, long[] prev, int minNPoints) throws IOException {
 
         final int dimensions = header.getDimensions();
         final double[] scale = new double[dimensions];
         for (int d = 0; d < dimensions; d++) {
-            scale[d] = Math.pow(10, header.getPrecision(d));
+            scale[d] = header.getScale(d);
         }
         long[] delta = new long[dimensions];
         int nPoints = 0;
         int nPointsRemaining = coordinateSequence.size();
         // Real number of points can't be determined beforehand, since duplicated points may be removed, so buffering is required
-        BufferedDataOutput bufferedOut = new BufferedDataOutput();
+        TWKBOutput bufferedOut = new TWKBOutput();
 
         for (int coordIndex = 0; coordIndex < coordinateSequence.size(); coordIndex++) {
             long diff = 0;
@@ -301,11 +299,11 @@ public class TWKBWriter {
         }
 
         writeUnsignedVarInt(nPoints, out);
-        out.write(bufferedOut.content());
+        out.write(bufferedOut);
     }
 
-    private long writeOrdinate(double ordinate, long previousOrdinateValue, int precision, DataOutput out) throws IOException {
-        long preciseOrdinate = makePrecise(ordinate, Math.pow(10, precision));
+    private long writeOrdinate(double ordinate, long previousOrdinateValue, double scale, TWKBOutput out) throws IOException {
+        long preciseOrdinate = makePrecise(ordinate, scale);
         long delta = preciseOrdinate - previousOrdinateValue;
         writeSignedVarLong(delta, out);
         return preciseOrdinate;
@@ -315,12 +313,12 @@ public class TWKBWriter {
         return Math.round(value * scale);
     }
 
-    private void writeLineString(LineString geom, DataOutput out, TWKBHeader header,
+    private void writeLineString(LineString geom, TWKBOutput out, TWKBHeader header,
         long[] prev) throws IOException {
         writeCoordinateSequence(geom.getCoordinateSequence(), out, header, prev, 3);
     }
 
-    private void writePolygon(Polygon geom, DataOutput out, TWKBHeader header,
+    private void writePolygon(Polygon geom, TWKBOutput out, TWKBHeader header,
         long[] prev) throws IOException {
         if (geom.isEmpty()) {
             writeUnsignedVarInt(0, out);
@@ -335,7 +333,7 @@ public class TWKBWriter {
         }
     }
 
-    private void writeLinearRing(LinearRing geom, DataOutput out, TWKBHeader header,
+    private void writeLinearRing(LinearRing geom, TWKBOutput out, TWKBHeader header,
         long[] prev) throws IOException {
         if (geom.isEmpty()) {
             writeUnsignedVarInt(0, out);
@@ -344,7 +342,7 @@ public class TWKBWriter {
         writeCoordinateSequence(geom.getCoordinateSequence(), out, header, prev, 3);
     }
 
-    private void writeMultiPoint(MultiPoint geom, DataOutput out, TWKBHeader header)
+    private void writeMultiPoint(MultiPoint geom, TWKBOutput out, TWKBHeader header)
         throws IOException {
         assert !geom.isEmpty();
 
@@ -353,7 +351,7 @@ public class TWKBWriter {
         writeCoordinateSequence(seq, out, header, new long[header.getDimensions()], 2);
     }
 
-    private void writeMultiLineString(MultiLineString geom, DataOutput out, TWKBHeader header) throws IOException {
+    private void writeMultiLineString(MultiLineString geom, TWKBOutput out, TWKBHeader header) throws IOException {
         final int size = writeNumGeometries(geom, out);
         long[] prev = new long[header.getDimensions()];
         for (int i = 0; i < size; i++) {
@@ -361,7 +359,7 @@ public class TWKBWriter {
         }
     }
 
-    private void writeMultiPolygon(MultiPolygon geom, DataOutput out, TWKBHeader header) throws IOException {
+    private void writeMultiPolygon(MultiPolygon geom, TWKBOutput out, TWKBHeader header) throws IOException {
         final int size = writeNumGeometries(geom, out);
         long[] prev = new long[header.getDimensions()];
         for (int i = 0; i < size; i++) {
@@ -369,7 +367,7 @@ public class TWKBWriter {
         }
     }
 
-    private void writeGeometryCollection(GeometryCollection geom, DataOutput out, TWKBHeader header) throws IOException {
+    private void writeGeometryCollection(GeometryCollection geom, TWKBOutput out, TWKBHeader header) throws IOException {
         final int size = writeNumGeometries(geom, out);
         for (int i = 0; i < size; i++) {
             Geometry geometryN = geom.getGeometryN(i);
@@ -378,24 +376,24 @@ public class TWKBWriter {
         }
     }
 
-    private int writeNumGeometries(GeometryCollection geom, DataOutput out)
+    private int writeNumGeometries(GeometryCollection geom, TWKBOutput out)
         throws IOException {
         int size = geom.getNumGeometries();
         writeUnsignedVarInt(size, out);
         return size;
     }
 
-    private void writeBbox(Geometry geom, DataOutput out, TWKBHeader header)
+    private void writeBbox(Geometry geom, TWKBOutput out, TWKBHeader header)
         throws IOException {
         final int dimensions = header.getDimensions();
         final double[] boundsCoordinates = computeEnvelope(geom, header);
 
         for (int d = 0; d < dimensions; d++) {
-            final int precision = header.getPrecision(d);
+            final double scale = header.getScale(d);
             double min = boundsCoordinates[2 * d];
             double max = boundsCoordinates[2 * d + 1];
-            long preciseMin = writeOrdinate(min, 0, precision, out);
-            writeOrdinate(max, preciseMin, precision, out);
+            long preciseMin = writeOrdinate(min, 0, scale, out);
+            writeOrdinate(max, preciseMin, scale, out);
         }
     }
 
@@ -428,16 +426,4 @@ public class TWKBWriter {
     private TWKBHeader setDimensions(CoordinateSequence seq, TWKBHeader header) {
         return header.setHasZ(encodeZ && seq.hasZ()).setHasM(encodeM && seq.hasM());
     }
-
-    private static class BufferedDataOutput extends DataOutputStream {
-
-        public BufferedDataOutput() {
-            super(new ByteArrayOutputStream());
-        }
-
-        public byte[] content() {
-            return ((ByteArrayOutputStream) out).toByteArray();
-        }
-    }
-
 }
