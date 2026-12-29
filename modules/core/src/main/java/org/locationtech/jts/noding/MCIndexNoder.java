@@ -17,6 +17,7 @@ import java.util.Iterator;
 import java.util.List;
 
 import org.locationtech.jts.geom.Envelope;
+import org.locationtech.jts.index.ItemVisitor;
 import org.locationtech.jts.index.SpatialIndex;
 import org.locationtech.jts.index.chain.MonotoneChain;
 import org.locationtech.jts.index.chain.MonotoneChainBuilder;
@@ -95,21 +96,25 @@ public class MCIndexNoder
     for (Iterator i = monoChains.iterator(); i.hasNext(); ) {
       MonotoneChain queryChain = (MonotoneChain) i.next();
       Envelope queryEnv = queryChain.getEnvelope(overlapTolerance);
-      List overlapChains = index.query(queryEnv);
-      for (Iterator j = overlapChains.iterator(); j.hasNext(); ) {
-        MonotoneChain testChain = (MonotoneChain) j.next();
-        /**
-         * following test makes sure we only compare each pair of chains once
-         * and that we don't compare a chain to itself
-         */
-        if (testChain.getId() > queryChain.getId()) {
-          queryChain.computeOverlaps(testChain, overlapTolerance, overlapAction);
-          nOverlaps++;
+      index.query(queryEnv, new ItemVisitor() {
+        public void visitItem(Object item) {
+          // an index query cannot be stopped, so skip the remaining items
+          if (segInt.isDone()) return;
+
+          MonotoneChain testChain = (MonotoneChain) item;
+          /**
+           * following test makes sure we only compare each pair of chains once
+           * and that we don't compare a chain to itself
+           */
+          if (testChain.getId() > queryChain.getId()) {
+            queryChain.computeOverlaps(testChain, overlapTolerance, overlapAction);
+            nOverlaps++;
+          }
         }
-        // short-circuit if possible
-        if (segInt.isDone())
-        	return;
-      }
+      });
+      // short-circuit if possible
+      if (segInt.isDone())
+        return;
     }
   }
 
