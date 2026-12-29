@@ -286,7 +286,7 @@ public class HPRtree
   }
 
   private void computeNodeBounds(int nodeIndex, int blockStart, int nodeMaxIndex) {
-    for (int i = 0; i <= nodeCapacity; i++ ) {
+    for (int i = 0; i < nodeCapacity; i++ ) {
       int index = blockStart + 4 * i;
       if (index >= nodeMaxIndex) break;
       updateNodeBounds(nodeIndex, nodeBounds[index], nodeBounds[index+1], nodeBounds[index+2], nodeBounds[index+3]);
@@ -300,7 +300,7 @@ public class HPRtree
   }
 
   private void computeLeafNodeBounds(int nodeIndex, int blockStart) {
-    for (int i = 0; i <= nodeCapacity; i++ ) {
+    for (int i = 0; i < nodeCapacity; i++ ) {
       int itemIndex = blockStart + i;
       if (itemIndex >= itemsToLoad.size()) break;
       Envelope env = itemsToLoad.get(itemIndex).getEnvelope();
