@@ -40,6 +40,7 @@ implements SegmentIntersector
   private int invalidCode = NO_INVALID_INTERSECTION;
   private Coordinate invalidLocation = null;
   
+  private boolean hasTouch = false;
   private boolean hasDoubleTouch = false;
   private Coordinate doubleTouchLocation;
 
@@ -61,6 +62,16 @@ implements SegmentIntersector
     return invalidCode >= 0;
   }
   
+  /**
+   * Tests whether an invalid intersection or a touch was found.
+   * A touch is not invalid by itself, but it may disconnect the interior.
+   *
+   * @return true if an invalid intersection or a touch was found
+   */
+  public boolean hasIntersection() {
+    return isInvalid() || hasTouch;
+  }
+
   public int getInvalidCode() {
     return invalidCode;
   }
@@ -174,6 +185,8 @@ implements SegmentIntersector
       return TopologyValidationError.SELF_INTERSECTION;
     }
     
+    hasTouch = true;
+
     /**
      * If allowing inverted rings, record a self-touch to support later checking
      * that it does not disconnect the interior.
