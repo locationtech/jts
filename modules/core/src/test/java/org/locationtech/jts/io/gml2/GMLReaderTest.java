@@ -112,6 +112,19 @@ public class GMLReaderTest extends GeometryTestCase {
         "LINESTRING (45.67 88.56, 55.56 89.44)");
   }
 
+  public void testMultiGeometryRoundTrip() {
+    checkRoundTrip("GEOMETRYCOLLECTION (POINT (1 2), LINESTRING (0 0, 1 1))");
+    checkRoundTrip("GEOMETRYCOLLECTION (POINT (1 2), GEOMETRYCOLLECTION (POINT (3 4)))");
+  }
+
+  private void checkRoundTrip(String wkt) {
+    checkRead(new GMLWriter().write(read(wkt)), wkt);
+  }
+
+  public void testUnsupportedElement() throws Exception {
+    checkReadError("<gml:Curve></gml:Curve>", "Unsupported GML element: gml:Curve");
+  }
+
   public void testNestedMultiGeometry() throws Exception {
     assertEquals(1, new GMLReader().read(nest(WKBReader.MAX_DEPTH), geometryFactory).getNumPoints());
     checkReadError(nest(WKBReader.MAX_DEPTH + 1),

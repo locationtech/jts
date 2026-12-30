@@ -479,6 +479,9 @@ public class GeometryStrategies{
 		// innerBoundary - linear ring member
 		strats.put(GMLConstants.GML_INNER_BOUNDARY_IS.toLowerCase(),member);
 		
+		// geometry member
+		strats.put(GMLConstants.GML_GEOMETRY_MEMBER.toLowerCase(),member);
+		
 		// point member
 		strats.put(GMLConstants.GML_POINT_MEMBER.toLowerCase(),member);
 		
