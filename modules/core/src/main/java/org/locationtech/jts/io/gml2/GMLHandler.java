@@ -17,6 +17,7 @@ import java.util.Stack;
 
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.io.WKBReader;
 import org.locationtech.jts.io.gml2.GeometryStrategies.ParseStrategy;
 import org.xml.sax.Attributes;
 import org.xml.sax.ContentHandler;
@@ -47,6 +48,9 @@ import org.xml.sax.helpers.DefaultHandler;
  * @author David Zwiers, Vivid Solutions. 
  */
 public class GMLHandler extends DefaultHandler {
+
+	private static final ParseStrategy MULTI_GEOMETRY =
+			GeometryStrategies.findStrategy(null, GMLConstants.GML_MULTI_GEOMETRY);
 
 	/**
 	 * This class is intended to log the SAX activity within a given element until its termination.
@@ -109,6 +113,8 @@ public class GMLHandler extends DefaultHandler {
 	}
 
 	private Stack stack = new Stack();
+
+	private int nestingDepth = 0;
 
 	private ErrorHandler delegate = null;
 
@@ -200,6 +206,8 @@ public class GMLHandler extends DefaultHandler {
 	public void endElement(String uri, String localName, String qName)
 			throws SAXException {
 		Handler thisAction = (Handler) stack.pop();
+		if (thisAction.strategy == MULTI_GEOMETRY)
+			nestingDepth--;
 		((Handler) stack.peek()).keep(thisAction.create(gf));
 	}
 
@@ -214,6 +222,8 @@ public class GMLHandler extends DefaultHandler {
 			String qn = qName.substring(qName.indexOf(':') + 1, qName.length());
 			ps = GeometryStrategies.findStrategy(null, qn);
 		}
+		if (ps == MULTI_GEOMETRY && ++nestingDepth > WKBReader.MAX_DEPTH)
+			throw new SAXException("Geometry nesting depth exceeds maximum of " + WKBReader.MAX_DEPTH);
 		Handler h = new Handler(ps, attributes);
 		// and add it to the stack
 		stack.push(h);
