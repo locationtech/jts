@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.Stack;
@@ -87,8 +88,7 @@ public class QuadEdgeSubdivision {
 
 	// used for edge extraction to ensure edge uniqueness
 	private int visitedKey = 0;
-//	private Set quadEdges = new HashSet();
-	private List quadEdges = new ArrayList();
+	private Set quadEdges = new LinkedHashSet();
 	private QuadEdge startingEdge;
 	private double tolerance;
 	private double edgeCoincidenceTolerance;
@@ -241,7 +241,6 @@ public class QuadEdgeSubdivision {
 		QuadEdge eRot = e.rot();
 		QuadEdge eRotSym = e.rot().sym();
 
-		// this is inefficient on an ArrayList, but this method should be called infrequently
 		quadEdges.remove(e);
 		quadEdges.remove(eSym);
 		quadEdges.remove(eRot);
