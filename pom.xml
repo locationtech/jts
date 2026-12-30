@@ -87,7 +87,7 @@
         <snapshotRepository>
             <id>repo.eclipse.org</id>
             <name>JTS Repository - Snapshots</name>
-            <url>https://repo.eclipse.org/content/repositories/jts-snapshots/</url>
+            <url>https://repo.eclipse.org/repository/jts-snapshots/</url>
         </snapshotRepository>
         <repository>
             <id>ossrh</id>

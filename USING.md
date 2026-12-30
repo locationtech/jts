@@ -38,7 +38,7 @@ JTS artifacts are available on maven central.
 
 ### Using JTS Snapshots
 
-Our [build server](https://ci.eclipse.org/jts/) publishes [snapshots](https://repo.eclipse.org/content/repositories/jts-snapshots/org/locationtech/jts) to the LocationTech Maven repository. 
+Our [build server](https://ci.eclipse.org/jts/) publishes [snapshots](https://repo.eclipse.org/service/rest/repository/browse/jts-snapshots/org/locationtech/jts/) to the LocationTech Maven repository. 
 To include JTS in a project, add the following repositories to the pom:
 
 ```xml
@@ -52,7 +52,7 @@ To include JTS in a project, add the following repositories to the pom:
   </repository>
   <repository>
     <id>jts-snapshots</id>
-    <url>https://repo.eclipse.org/content/repositories/jts-snapshots</url>
+    <url>https://repo.eclipse.org/repository/jts-snapshots/</url>
     <releases>
       <enabled>false</enabled>
     </releases>
