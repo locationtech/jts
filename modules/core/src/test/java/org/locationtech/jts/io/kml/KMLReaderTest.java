@@ -19,6 +19,7 @@ import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.locationtech.jts.io.ParseException;
+import org.locationtech.jts.io.WKBReader;
 
 import java.util.*;
 
@@ -127,6 +128,40 @@ public class KMLReaderTest extends TestCase {
                 "MULTIPOLYGON (((2 2, 2 3, 3 3, 3 2, 2 2)), ((6 6, 6 7, 7 7, 7 6, 6 6)))",
                 new Map[]{null, null}
         );
+    }
+
+    public void testNestedMultiGeometry() {
+        checkParsingResult(
+                "<MultiGeometry>" +
+                        "   <MultiGeometry>" +
+                        "       <Point><coordinates>1.0,1.0</coordinates></Point>" +
+                        "       <Point><coordinates>2.0,2.0</coordinates></Point>" +
+                        "   </MultiGeometry>" +
+                        "   <MultiGeometry/>" +
+                        "   <LineString><coordinates>5.0,5.0 6.0,6.0</coordinates></LineString>" +
+                        "</MultiGeometry>",
+                "GEOMETRYCOLLECTION (MULTIPOINT ((1 1), (2 2)), LINESTRING (5 5, 6 6))",
+                new Map[]{null, null}
+        );
+    }
+
+    public void testNestingDepth() {
+        // JDK 25 defaults to a limit of 100
+        System.setProperty("jdk.xml.maxElementDepth", "0");
+        try {
+            kmlReader = new KMLReader();
+            checkParsingResult(nest(WKBReader.MAX_DEPTH), "POINT (1 1)", new Map[]{null});
+            checkExceptionThrown(nest(WKBReader.MAX_DEPTH + 1),
+                    "Geometry nesting depth exceeds maximum of " + WKBReader.MAX_DEPTH);
+        } finally {
+            System.clearProperty("jdk.xml.maxElementDepth");
+        }
+    }
+
+    private static String nest(int depth) {
+        return String.join("", Collections.nCopies(depth, "<MultiGeometry>")) +
+                "<Point><coordinates>1.0,1.0</coordinates></Point>" +
+                String.join("", Collections.nCopies(depth, "</MultiGeometry>"));
     }
 
     public void testCoordinatesWithWhitespace()

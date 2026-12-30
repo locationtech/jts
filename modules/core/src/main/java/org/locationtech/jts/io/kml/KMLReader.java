@@ -20,6 +20,7 @@ import org.locationtech.jts.geom.LinearRing;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.Polygon;
 import org.locationtech.jts.io.ParseException;
+import org.locationtech.jts.io.WKBReader;
 
 import javax.xml.XMLConstants;
 import javax.xml.stream.XMLInputFactory;
@@ -137,7 +138,7 @@ public class KMLReader {
     public Geometry read(String kmlGeometryString) throws ParseException {
         try (StringReader sr = new StringReader(kmlGeometryString)) {
             XMLStreamReader xmlSr = inputFactory.createXMLStreamReader(sr);
-            return parseKML(xmlSr);
+            return parseKML(xmlSr, 0);
         } catch (XMLStreamException e) {
             throw new ParseException(e);
         }
@@ -284,12 +285,12 @@ public class KMLReader {
         return polygon;
     }
 
-    private Geometry parseKMLMultiGeometry(XMLStreamReader xmlStreamReader) throws XMLStreamException, ParseException {
+    private Geometry parseKMLMultiGeometry(XMLStreamReader xmlStreamReader, int nestingDepth) throws XMLStreamException, ParseException {
         List<Geometry> geometries = new ArrayList<>();
         String firstParsedType = null;
         boolean allTypesAreSame = true;
 
-        while (xmlStreamReader.hasNext()) {
+        while (xmlStreamReader.hasNext() && !(xmlStreamReader.isEndElement() && xmlStreamReader.getLocalName().equals(MULTIGEOMETRY))) {
             if (xmlStreamReader.isStartElement()) {
                 String elementName = xmlStreamReader.getLocalName();
                 switch (elementName) {
@@ -297,7 +298,10 @@ public class KMLReader {
                     case LINESTRING:
                     case POLYGON:
                     case MULTIGEOMETRY:
-                        Geometry geometry = parseKML(xmlStreamReader);
+                        Geometry geometry = parseKML(xmlStreamReader, nestingDepth + 1);
+                        if (geometry == null) {
+                            break;
+                        }
 
                         if (firstParsedType == null) {
                             firstParsedType = geometry.getGeometryType();
@@ -336,7 +340,11 @@ public class KMLReader {
         }
     }
 
-    private Geometry parseKML(XMLStreamReader xmlStreamReader) throws XMLStreamException, ParseException {
+    private Geometry parseKML(XMLStreamReader xmlStreamReader, int nestingDepth) throws XMLStreamException, ParseException {
+        if (nestingDepth > WKBReader.MAX_DEPTH) {
+            throw new ParseException("Geometry nesting depth exceeds maximum of " + WKBReader.MAX_DEPTH);
+        }
+
         boolean hasElement = false;
 
         while (xmlStreamReader.hasNext()) {
@@ -362,7 +370,7 @@ public class KMLReader {
                 return parseKMLPolygon(xmlStreamReader);
             case MULTIGEOMETRY:
                 xmlStreamReader.next();
-                return parseKMLMultiGeometry(xmlStreamReader);
+                return parseKMLMultiGeometry(xmlStreamReader, nestingDepth);
         }
 
         raiseParseError("Unknown KML geometry type %s", elementName);
