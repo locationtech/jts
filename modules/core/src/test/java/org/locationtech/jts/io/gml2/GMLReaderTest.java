@@ -9,6 +9,7 @@ import javax.xml.parsers.ParserConfigurationException;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.PrecisionModel;
+import org.locationtech.jts.io.WKBReader;
 import org.xml.sax.SAXException;
 
 import junit.textui.TestRunner;
@@ -109,6 +110,43 @@ public class GMLReaderTest extends GeometryTestCase {
         + "    <gml:coordinates>45.67,   88.56    55.56,89.44</gml:coordinates>"
         + " </gml:LineString >",
         "LINESTRING (45.67 88.56, 55.56 89.44)");
+  }
+
+  public void testNestedMultiGeometry() throws Exception {
+    assertEquals(1, new GMLReader().read(nest(WKBReader.MAX_DEPTH), geometryFactory).getNumPoints());
+    checkReadError(nest(WKBReader.MAX_DEPTH + 1),
+        "Geometry nesting depth exceeds maximum of " + WKBReader.MAX_DEPTH);
+  }
+
+  public void testSiblingMultiGeometryNotNested() throws Exception {
+    StringBuilder gml = new StringBuilder("<gml:MultiGeometry>");
+    for (int i = 0; i <= WKBReader.MAX_DEPTH; i++) {
+      gml.append(nest(1));
+    }
+    gml.append("</gml:MultiGeometry>");
+    Geometry geom = new GMLReader().read(gml.toString(), geometryFactory);
+    assertEquals(WKBReader.MAX_DEPTH + 1, geom.getNumGeometries());
+  }
+
+  private static String nest(int depth) {
+    StringBuilder gml = new StringBuilder();
+    for (int i = 0; i < depth; i++) {
+      gml.append("<gml:MultiGeometry>");
+    }
+    gml.append("<gml:Point><gml:coordinates>1,2</gml:coordinates></gml:Point>");
+    for (int i = 0; i < depth; i++) {
+      gml.append("</gml:MultiGeometry>");
+    }
+    return gml.toString();
+  }
+
+  private void checkReadError(String gml, String messageExpected) throws Exception {
+    try {
+      new GMLReader().read(gml, geometryFactory);
+      fail("Expected SAXException");
+    } catch (SAXException e) {
+      assertEquals(messageExpected, e.getMessage());
+    }
   }
 
   private void checkRead(String gml, String wktExpected) {
