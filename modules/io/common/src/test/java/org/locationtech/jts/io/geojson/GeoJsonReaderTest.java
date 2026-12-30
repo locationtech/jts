@@ -18,10 +18,12 @@ import org.locationtech.jts.geom.GeometryCollection;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.Polygon;
 import org.locationtech.jts.io.ParseException;
+import org.locationtech.jts.io.WKBReader;
 
 import test.jts.GeometryTestCase;
 
 import java.util.Arrays;
+import java.util.Collections;
 
 public class GeoJsonReaderTest extends GeometryTestCase {
 
@@ -103,6 +105,31 @@ public class GeoJsonReaderTest extends GeometryTestCase {
     assertEquals(1, pointCoordinates.length);
     final Coordinate[] expectedPointCoordinates = {new Coordinate(12, 13, 1)};
     assertTrue(Arrays.equals(expectedPointCoordinates, pointCoordinates));
+  }
+
+  public void testNestedGeometryCollection() throws ParseException {
+    checkNestingDepth("{\"type\":\"GeometryCollection\",\"geometries\":[", "]}");
+  }
+
+  public void testNestedFeature() throws ParseException {
+    checkNestingDepth("{\"type\":\"Feature\",\"geometry\":", "}");
+  }
+
+  private void checkNestingDepth(String prefix, String suffix) throws ParseException {
+    assertEquals(1, geoJsonRdr.read(nest(prefix, suffix, WKBReader.MAX_DEPTH)).getNumPoints());
+    try {
+      geoJsonRdr.read(nest(prefix, suffix, WKBReader.MAX_DEPTH + 1));
+      fail();
+    }
+    catch (ParseException ex) {
+      assertEquals("Geometry nesting depth exceeds maximum of " + WKBReader.MAX_DEPTH, ex.getMessage());
+    }
+  }
+
+  private static String nest(String prefix, String suffix, int depth) {
+    return String.join("", Collections.nCopies(depth, prefix))
+        + "{\"type\":\"Point\",\"coordinates\":[1,1]}"
+        + String.join("", Collections.nCopies(depth, suffix));
   }
 
   private void runParseEx(String json) {

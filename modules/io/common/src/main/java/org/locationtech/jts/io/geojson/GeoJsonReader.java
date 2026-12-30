@@ -29,6 +29,7 @@ import org.locationtech.jts.geom.Polygon;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.locationtech.jts.geom.impl.CoordinateArraySequence;
 import org.locationtech.jts.io.ParseException;
+import org.locationtech.jts.io.WKBReader;
 
 
 /**
@@ -129,13 +130,17 @@ public class GeoJsonReader {
       geometryFactory = this.gf;
     }
 
-    Geometry result = create(geometryMap, geometryFactory);
+    Geometry result = create(geometryMap, geometryFactory, 0);
 
     return result;
   }
 
   private Geometry create(Map<String, Object> geometryMap,
-      GeometryFactory geometryFactory) throws ParseException {
+      GeometryFactory geometryFactory, int nestingDepth) throws ParseException {
+
+    if (nestingDepth > WKBReader.MAX_DEPTH) {
+      throw new ParseException("Geometry nesting depth exceeds maximum of " + WKBReader.MAX_DEPTH);
+    }
 
     Geometry result = null;
 
@@ -165,13 +170,13 @@ public class GeoJsonReader {
         result = createMultiPolygon(geometryMap, geometryFactory);
 
       } else if (GeoJsonConstants.NAME_GEOMETRYCOLLECTION.equals(type)) {
-        result = createGeometryCollection(geometryMap, geometryFactory);
+        result = createGeometryCollection(geometryMap, geometryFactory, nestingDepth);
 
       } else if (GeoJsonConstants.NAME_FEATURE.equals(type)) {
-        result = createFeature(geometryMap, geometryFactory);
+        result = createFeature(geometryMap, geometryFactory, nestingDepth);
 
       } else if (GeoJsonConstants.NAME_FEATURECOLLECTION.equals(type)) {
-        result = createFeatureCollection(geometryMap, geometryFactory);
+        result = createFeatureCollection(geometryMap, geometryFactory, nestingDepth);
 
       } else {
         throw new ParseException(
@@ -184,7 +189,7 @@ public class GeoJsonReader {
   }
 
   private Geometry createFeatureCollection(Map<String, Object> geometryMap,
-      GeometryFactory geometryFactory) throws ParseException {
+      GeometryFactory geometryFactory, int nestingDepth) throws ParseException {
     try {
       @SuppressWarnings("unchecked")
       List<Map<String, Object>> features = (List<Map<String, Object>>) geometryMap.get(GeoJsonConstants.NAME_FEATURES);
@@ -192,7 +197,7 @@ public class GeoJsonReader {
       Geometry[] geometries = new Geometry[features.size()];
       int i = 0;
       for (Map<String, Object> featureMap : features) {
-        geometries[i] = createFeature(featureMap, geometryFactory);
+        geometries[i] = createFeature(featureMap, geometryFactory, nestingDepth);
         ++i;
       }
 
@@ -203,18 +208,18 @@ public class GeoJsonReader {
   }
 
   private Geometry createFeature(Map<String, Object> geometryMap,
-      GeometryFactory geometryFactory) throws ParseException {
+      GeometryFactory geometryFactory, int nestingDepth) throws ParseException {
     try {
       @SuppressWarnings("unchecked")
       Map<String, Object> innerGeometryMap = (Map<String, Object>) geometryMap.get(GeoJsonConstants.NAME_GEOMETRY);
-      return create(innerGeometryMap, geometryFactory);
+      return create(innerGeometryMap, geometryFactory, nestingDepth + 1);
     } catch (RuntimeException e) {
       throw new ParseException("Could not parse Feature from GeoJson string.", e);
     }
   }
 
   private Geometry createGeometryCollection(Map<String, Object> geometryMap,
-      GeometryFactory geometryFactory) throws ParseException {
+      GeometryFactory geometryFactory, int nestingDepth) throws ParseException {
 
     Geometry result = null;
 
@@ -229,7 +234,7 @@ public class GeoJsonReader {
       int i = 0;
       for (Map<String, Object> map : geometriesList) {
 
-        geometries[i] = this.create(map, geometryFactory);
+        geometries[i] = this.create(map, geometryFactory, nestingDepth + 1);
 
         ++i;
       }
