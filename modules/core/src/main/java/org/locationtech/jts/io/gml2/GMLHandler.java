@@ -222,6 +222,8 @@ public class GMLHandler extends DefaultHandler {
 			String qn = qName.substring(qName.indexOf(':') + 1, qName.length());
 			ps = GeometryStrategies.findStrategy(null, qn);
 		}
+		if (ps == null)
+			throw new SAXException("Unsupported GML element: " + qName);
 		if (ps == MULTI_GEOMETRY && ++nestingDepth > WKBReader.MAX_DEPTH)
 			throw new SAXException("Geometry nesting depth exceeds maximum of " + WKBReader.MAX_DEPTH);
 		Handler h = new Handler(ps, attributes);
