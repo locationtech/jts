@@ -499,5 +499,11 @@ public class OverlayNGTest extends OverlayNGTestCase {
     Geometry actual = intersection(a, a);
     checkEqualExact(a, actual);
   }
-  
+
+  public void testUnionNegativeZero() {
+    Geometry a = read("POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))");
+    Geometry b = read("POLYGON ((-0.0 0, -1 0, -1 1, -0.0 1, -0.0 0))");
+    Geometry result = OverlayNG.overlay(a, b, OverlayNG.UNION);
+    assertEquals(2, result.getArea(), 0);
+  }
 }

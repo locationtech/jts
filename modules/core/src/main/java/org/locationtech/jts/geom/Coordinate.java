@@ -486,7 +486,8 @@ public class Coordinate implements Comparable<Coordinate>, Cloneable, Serializab
    * @return a hashcode for x
    */
   public static int hashCode(double x) {
-    long f = Double.doubleToLongBits(x);
+    //-- adding 0.0 changes -0.0 to 0.0, which are equal ordinates
+    long f = Double.doubleToLongBits(x + 0.0);
     return (int)(f^(f>>>32));
   }
 

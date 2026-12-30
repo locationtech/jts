@@ -99,4 +99,11 @@ public class CoverageUnionTest extends GeometryTestCase
     }
     return geoms;
   }
+
+  public void testNegativeZero() {
+    Geometry a = read("POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))");
+    Geometry b = read("POLYGON ((-0.0 0, -0.0 1, -1 1, -1 0, -0.0 0))");
+    Geometry result = CoverageUnion.union(new Geometry[] { a, b });
+    assertEquals(2, result.getArea(), 0);
+  }
 }
