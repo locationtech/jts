@@ -12,6 +12,7 @@
 
 package org.locationtech.jts.simplify;
 
+import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
 
 import test.jts.GeometryTestCase;
@@ -252,6 +253,46 @@ public class TopologyPreservingSimplifierTest
         "MULTIPOLYGON (((689.300102 5733.615673, 689.46186 5733.617409, 689.458981 5733.646089, 689.300102 5733.615673)), ((689.488158 5733.746304, 689.23796 5733.680098, 689.253227 5733.613915, 689.467162 5733.67151, 689.679568 5733.588383, 689.488158 5733.746304)))");
   }
   
+  /**
+   * A line where every point is kept and each split is at the end of a section.
+   * See https://github.com/locationtech/jts/issues/1127
+   */
+  public void testManyDeepSplits() throws Exception {
+    final Coordinate[] pts = new Coordinate[6000];
+    for (int i = 0; i < pts.length; i++) {
+      double y = (double) i * i;
+      pts[i] = new Coordinate(i, i % 2 == 0 ? y : -y);
+    }
+    final Geometry line = getGeometryFactory().createLineString(pts);
+    final int[] numPts = new int[1];
+    //-- use a small thread stack, so the test does not depend on the JVM settings
+    Thread thread = new Thread(null, new Runnable() {
+      public void run() {
+        numPts[0] = TopologyPreservingSimplifier.simplify(line, 1e-9).getNumPoints();
+      }
+    }, "simplify", 256 * 1024);
+    thread.start();
+    thread.join();
+    assertEquals(pts.length, numPts[0]);
+  }
+
+  /**
+   * The distance to a segment with a very large ordinate is NaN.
+   */
+  public void testNaNDistanceTerminates() throws Exception {
+    final Geometry line = read("LINESTRING (2 9, 0 0, 6 1E200, 8 5, 9 2, 4 5, 1 2)");
+    final Geometry[] result = new Geometry[1];
+    Thread thread = new Thread(new Runnable() {
+      public void run() {
+        result[0] = TopologyPreservingSimplifier.simplify(line, 1);
+      }
+    }, "simplify");
+    thread.setDaemon(true);
+    thread.start();
+    thread.join(10000);
+    assertNotNull("simplify did not finish", result[0]);
+  }
+
   private void checkTPS(String wkt, double tolerance, String wktExpected) {
     Geometry geom = read(wkt);
     Geometry actual = TopologyPreservingSimplifier.simplify(geom, tolerance);
