@@ -67,7 +67,7 @@ The latest snapshot builds are now avaialble:
 
 ```xml
 <properties>
-    <jts.version>1.20.0-SNAPSHOT</jts.version>
+    <jts.version>1.21.0-SNAPSHOT</jts.version>
 </properties>
 <dependency>
     <groupId>org.locationtech.jts</groupId>
