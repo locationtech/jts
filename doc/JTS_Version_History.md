@@ -42,8 +42,8 @@ Distributions for older JTS versions can be obtained at the
 * Allow `WKTReader` to read `Inf` and `-Inf` ordinates (#1166, #1167)
 * Add `setRandom(Random)` to `RandomPointsBuilder` and `RandomPointsInGridBuilder` (#1214)
 * Use `GeometryFixer` for `DouglasPeuckerSimplifier` and `Densifier` repairs (#1235)
-* Make `KMLReader` throw 1ParseException1 for malformed coordinates (#1273)
-* Limit geometry nesting depth in `WKBReader`, `WKTReader`, `TWKBReader`, `KMLReader` and `GeoJsonReader`, configurable with the `jts.io.maxdepth` system property (#1233, #1309)
+* Make `KMLReader` throw `ParseException` for malformed coordinates (#1273)
+* Limit geometry nesting depth in `WKBReader`, `WKTReader`, `TWKBReader`, `KMLReader`, `GMLReader` and `GeoJsonReader`, configurable with the `jts.io.maxdepth` system property (#1233, #1309, #1311)
 * Restrict `GMLReader` and `KMLReader` XML parser configuration, including DOCTYPE and external entities (#1244)
 * Change `RelateNG` semantics so all empty geometries are topologically equal (#1089)
 
@@ -51,8 +51,8 @@ Distributions for older JTS versions can be obtained at the
 
 * Fix `KMLReader` XML parser XXE hardening (#1204)
 * Fix `KMLReader` to read a `MultiGeometry` nested in a `MultiGeometry` (#1309)
+* Fix `GMLReader` to read `geometryMember`, and throw `SAXException` for unsupported elements (#1311)
 * Fix `TWKBReader` to throw `ParseException` for malformed input, and limit allocation based on input size (#1264)
-* Fix `KMLReader` to read a `MultiGeometry` nested in a `MultiGeometry` (#1309)
 * Fix `RelateNG` intersection matrix for empty and non-empty geometries (#1090)
 * Fix `RelateNG` to skip empty rings when locating adjacent edges (#1258)
 * Improve buffer segment removal heuristic (#1098)
