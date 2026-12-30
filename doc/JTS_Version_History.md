@@ -19,7 +19,7 @@ Distributions for older JTS versions can be obtained at the
 
 # Version 1.21
 
-*Release Date: TBD**
+*Release Date: TBD*
 
 ### API Changes
 
@@ -40,13 +40,22 @@ Distributions for older JTS versions can be obtained at the
 * Add auto-tolerance to `MaximumInscribedCircle` and `LargestEmptyCircle` (#1128)
 * Add `KdTree` methods `nearestNeighbor` and `nearestNeighbors` (#1114)
 * Allow `WKTReader` to read `Inf` and `-Inf` ordinates (#1166, #1167)
-* Fix `KMLReader` XML parser security hole (#1204)
 * Add `setRandom(Random)` to `RandomPointsBuilder` and `RandomPointsInGridBuilder` (#1214)
 * Use `GeometryFixer` for `DouglasPeuckerSimplifier` and `Densifier` repairs (#1235)
-* Make KMLReader throw ParseException for malformed coordinates (#1273)
+* Make `KMLReader` throw 1ParseException1 for malformed coordinates (#1273)
+* Limit geometry nesting depth in `WKBReader`, `WKTReader`, `TWKBReader`, `KMLReader` and `GeoJsonReader`, configurable with the `jts.io.maxdepth` system property (#1233, #1309)
+* Restrict `GMLReader` and `KMLReader` XML parser configuration, including DOCTYPE and external entities (#1244)
+* Change `RelateNG` semantics so all empty geometries are topologically equal (#1089)
 
 ### Bug Fixes
 
+* Fix `KMLReader` XML parser XXE hardening (#1204)
+* Fix `KMLReader` to read a `MultiGeometry` nested in a `MultiGeometry` (#1309)
+* Fix `TWKBReader` to throw `ParseException` for malformed input, and limit allocation based on input size (#1264)
+* Fix `KMLReader` to read a `MultiGeometry` nested in a `MultiGeometry` (#1309)
+* Fix `RelateNG` intersection matrix for empty and non-empty geometries (#1090)
+* Fix `RelateNG` to skip empty rings when locating adjacent edges (#1258)
+* Improve buffer segment removal heuristic (#1098)
 * Fix `ConcaveHullOfPolygons` nested shell handling (#1081)
 * Fix `ConvexHull` to avoid modifying input (#1083)
 * Fix `TopologyPreservingSimplifier` to avoid jumping components (#1096)
@@ -85,6 +94,8 @@ Distributions for older JTS versions can be obtained at the
 
 ### Performance Improvements
 
+* Improve `TWKBReader` and `TWKBWriter` performance (#1297)
+* Avoid `Coordinate` allocation in `Area` and `Length` calculations (#1211)
 * Fix `RelateNG` to cache in prepared A-L cases (#1099)
 * Add `GeometryCollection` dimension cache (#1103)
 * Add `MathUtil.hypot` function and use it for length calculations (#1112)
