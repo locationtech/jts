@@ -160,6 +160,13 @@ public class GMLReaderTest extends GeometryTestCase {
         "Invalid ordinate value: 2 3");
   }
 
+  public void testCoordEmptyOrdinate() throws Exception {
+    checkReadError("<gml:Point><gml:coord><gml:X></gml:X><gml:Y>2</gml:Y></gml:coord></gml:Point>",
+        "Cannot create an ordinate without text to parse");
+    checkReadError("<gml:Point><gml:coord><gml:X>1</gml:X><gml:Y/></gml:coord></gml:Point>",
+        "Cannot create an ordinate without text to parse");
+  }
+
   private static String nest(int depth) {
     StringBuilder gml = new StringBuilder();
     for (int i = 0; i < depth; i++) {

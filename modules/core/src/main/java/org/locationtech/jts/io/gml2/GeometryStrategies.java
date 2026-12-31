@@ -447,7 +447,7 @@ public class GeometryStrategies{
 
 			public Object parse(Handler arg, GeometryFactory gf) throws SAXException {
 				if(arg.text == null)
-					return null;
+					throw new SAXException("Cannot create an ordinate without text to parse");
 				return parseOrdinate(arg.text.toString());
 			}
 		};
