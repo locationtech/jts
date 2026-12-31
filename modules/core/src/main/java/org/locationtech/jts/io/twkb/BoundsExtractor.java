@@ -35,7 +35,9 @@ class BoundsExtractor implements CoordinateSequenceFilter {
     public @Override
     void filter(final CoordinateSequence seq, final int coordIndex) {
         for (int ordinateIndex = 0; ordinateIndex < header.getDimensions(); ordinateIndex++) {
-            final double ordinate = header.getOrdinate(seq, coordIndex, ordinateIndex);
+            final double value = header.getOrdinate(seq, coordIndex, ordinateIndex);
+            // NaN is written as 0
+            final double ordinate = Double.isNaN(value) ? 0 : value;
             final int minIndex = 2 * ordinateIndex;
             final int maxIndex = minIndex + 1;
             ordinates[minIndex] = Math.min(ordinates[minIndex], ordinate);
