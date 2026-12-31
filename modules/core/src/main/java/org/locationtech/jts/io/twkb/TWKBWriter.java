@@ -31,6 +31,7 @@ import org.locationtech.jts.geom.MultiPoint;
 import org.locationtech.jts.geom.MultiPolygon;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.Polygon;
+import org.locationtech.jts.geom.impl.CoordinateArraySequence;
 import org.locationtech.jts.io.twkb.TWKBHeader.GeometryType;
 
 /**
@@ -351,8 +352,9 @@ public class TWKBWriter {
         throws IOException {
         assert !geom.isEmpty();
 
-        CoordinateSequence seq = geom.getFactory().getCoordinateSequenceFactory()
-            .create(geom.getCoordinates());
+        // use the dimensions of the header, since the points can have different dimensions
+        CoordinateSequence seq = new CoordinateArraySequence(geom.getCoordinates(),
+            header.getDimensions(), header.hasM() ? 1 : 0);
         writeCoordinateSequence(seq, out, header, new long[header.getDimensions()], 2);
     }
 

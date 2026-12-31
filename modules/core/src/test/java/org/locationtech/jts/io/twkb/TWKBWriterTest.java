@@ -25,8 +25,14 @@ import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.CoordinateXY;
+import org.locationtech.jts.geom.CoordinateXYM;
+import org.locationtech.jts.geom.CoordinateXYZM;
 import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.impl.PackedCoordinateSequenceFactory;
 import org.locationtech.jts.io.ParseException;
 import org.locationtech.jts.io.WKBReader;
 import org.locationtech.jts.io.WKTReader;
@@ -237,6 +243,30 @@ public class TWKBWriterTest {
         LineString lineXYZ = (LineString) testSupport.parseWKT("LINESTRING Z (5 6 7, 8 9 10)");
         checkEncodedAs(lineXY.getFactory().createMultiLineString(new LineString[] { lineXY, lineXYZ }),
                 testSupport.parseWKT("MULTILINESTRING Z ((1 2 0, 3 4 0), (5 6 7, 8 9 10))"));
+    }
+
+    public @Test void testMultiPointMixedDimensions() {
+        checkMultiPoint("MULTIPOINT Z ((1 2 0), (3 4 5))",
+                new CoordinateXY(1, 2), new Coordinate(3, 4, 5));
+        checkMultiPoint("MULTIPOINT ZM ((1 2 3 4), (5 6 7 0))",
+                new CoordinateXYZM(1, 2, 3, 4), new Coordinate(5, 6, 7));
+        checkMultiPoint("MULTIPOINT ZM ((1 2 0 3), (4 5 6 0))",
+                new CoordinateXYM(1, 2, 3), new Coordinate(4, 5, 6));
+    }
+
+    private void checkMultiPoint(String expectedWKT, Coordinate... pts) {
+        Geometry expected = testSupport.parseWKT(expectedWKT);
+        checkEncodedAs(createMultiPoint(new GeometryFactory(), pts), expected);
+        checkEncodedAs(createMultiPoint(
+                new GeometryFactory(PackedCoordinateSequenceFactory.DOUBLE_FACTORY), pts), expected);
+    }
+
+    private static Geometry createMultiPoint(GeometryFactory factory, Coordinate[] pts) {
+        Point[] points = new Point[pts.length];
+        for (int i = 0; i < pts.length; i++) {
+            points[i] = factory.createPoint(pts[i]);
+        }
+        return factory.createMultiPoint(points);
     }
 
     private void checkZ(String inputWKT, double... expectedZ) throws ParseException {
