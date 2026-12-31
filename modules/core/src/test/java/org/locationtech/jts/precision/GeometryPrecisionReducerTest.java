@@ -264,6 +264,6 @@ public class GeometryPrecisionReducerTest
     Geometry expected = read(wktExpected);
     Geometry actual = reducer.reduce(g);
     checkEqual(expected, actual);
-    assertTrue(expected.getFactory() == expected.getFactory());
+    assertTrue(expected.getFactory() == actual.getFactory());
   }
 }

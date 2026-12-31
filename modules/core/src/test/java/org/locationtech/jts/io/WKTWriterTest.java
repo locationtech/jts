@@ -59,7 +59,7 @@ public class WKTWriterTest extends TestCase {
     writer3DM.setOutputOrdinates(Ordinate.createXYZ());
     assertEquals(Ordinate.createXYZ(), writer3DM.getOutputOrdinates());
     writer3DM.setOutputOrdinates(Ordinate.createXYM());
-    assertEquals(Ordinate.createXYM(), writer2DM.getOutputOrdinates());
+    assertEquals(Ordinate.createXYM(), writer3DM.getOutputOrdinates());
     writer3DM.setOutputOrdinates(Ordinate.createXYZM());
     assertEquals(Ordinate.createXYZM(), writer3DM.getOutputOrdinates());
 

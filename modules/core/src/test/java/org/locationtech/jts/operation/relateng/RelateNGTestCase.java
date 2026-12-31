@@ -121,6 +121,8 @@ public abstract class RelateNGTestCase extends GeometryTestCase {
         RelateNG.relate(a, b, RelatePredicate.contains()));
     assertEquals("crosses",    prep_a.evaluate(b, RelatePredicate.crosses()), 
         RelateNG.relate(a, b, RelatePredicate.crosses()));
+    assertEquals("overlaps",    prep_a.evaluate(b, RelatePredicate.overlaps()), 
+        RelateNG.relate(a, b, RelatePredicate.overlaps()));
     assertEquals("touches",    prep_a.evaluate(b, RelatePredicate.touches()), 
         RelateNG.relate(a, b, RelatePredicate.touches()));
     

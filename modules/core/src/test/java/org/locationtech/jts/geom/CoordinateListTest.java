@@ -35,7 +35,7 @@ public class CoordinateListTest extends TestCase {
     
     assertEquals( "list has wrong length", coordArray.length, ords.length / 2);
     
-    for (int i = 0 ; i < coordArray.length; i += 2) {
+    for (int i = 0 ; i < coordArray.length; i++) {
       Coordinate pt = coordArray[i];
       assertEquals(pt.getX(), ords[2 * i]);
       assertEquals(pt.getY(), ords[2 * i + 1]);

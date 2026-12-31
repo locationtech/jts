@@ -243,7 +243,7 @@ public abstract class GeometryTestCase extends TestCase{
       equal = isEqual(actual, expected, tolerance);
     }
     if (! equal) {
-      System.out.format(CHECK_EQUAL_FAIL_MSG, expected, actual );
+      System.out.format(CHECK_EQUAL_FAIL, expected, actual );
     }
     assertTrue(equal);
   }
@@ -448,7 +448,8 @@ public abstract class GeometryTestCase extends TestCase{
         double val1 = seq1.getOrdinate(i, j);
         double val2 = seq2.getOrdinate(i, j);
         if (Double.isNaN(val1) || Double.isNaN(val2)) {
-          return Double.isNaN(val1) && Double.isNaN(val2);
+          if (! (Double.isNaN(val1) && Double.isNaN(val2)))
+            return false;
         }
         else if (Math.abs(val1 - val2) > tolerance)
           return false;

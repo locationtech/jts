@@ -47,7 +47,7 @@ public class GeometryFixerTest extends GeometryTestCase {
   }
 
   public void testPointNegInf() {
-    checkFix( createPoint(0, Double.POSITIVE_INFINITY), "POINT EMPTY");
+    checkFix( createPoint(0, Double.NEGATIVE_INFINITY), "POINT EMPTY");
   }
 
   private Point createPoint(double x, double y) {

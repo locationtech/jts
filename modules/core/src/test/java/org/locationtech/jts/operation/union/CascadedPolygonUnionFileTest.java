@@ -42,14 +42,14 @@ public class CascadedPolygonUnionFileTest extends TestCase
   public void testAfrica2()
   throws Exception
   {
-    runTestResource("../../../../../data/africa.wkt", 
+    runTestResource("/testdata/africa.wkt", 
         CascadedPolygonUnionTester.MIN_SIMILARITY_MEAURE);
   }
 
   public void XtestEurope()
   throws Exception
   {
-    runTestResource("../../../../../data/europe.wkt", 
+    runTestResource("/testdata/europe.wkt", 
   			CascadedPolygonUnionTester.MIN_SIMILARITY_MEAURE);
   }
 
@@ -65,8 +65,7 @@ public class CascadedPolygonUnionFileTest extends TestCase
   throws IOException, ParseException
   {
     InputStream is = this.getClass().getResourceAsStream(resource);
-    // don't bother if file is missing
-    if (is == null) return;
+    assertNotNull("Missing file " + resource, is);
     Collection geoms = IOUtil.readWKTFile(new InputStreamReader(is));
     assertTrue(tester.test(geoms, minimumMeasure));
   }

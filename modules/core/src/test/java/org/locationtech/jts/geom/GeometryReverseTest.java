@@ -69,7 +69,8 @@ public class GeometryReverseTest  extends GeometryTestCase {
         }
       }
       else if (gt1 instanceof GeometryCollection) {
-        checkSequences(gt1, gt2);
+        if (!checkSequences(gt1, gt2))
+          return false;
       }
       else {
         return false;
