@@ -122,6 +122,8 @@ public class GeoJsonReader {
       throw new ParseException(e);
     } catch (IOException e) {
       throw new ParseException(e);
+    } catch (NumberFormatException e) {
+      throw new ParseException(e);
     }
     
     GeometryFactory geometryFactory = null;
@@ -152,8 +154,7 @@ public class GeoJsonReader {
           "Could not parse Geometry from Json string.  No 'type' property found.");
     } else if (! (typeValue instanceof String)) {
       throw new ParseException(
-          "Could not parse Geometry from GeoJson string.  Unsupported 'type':"
-              + typeValue);
+          "Could not parse Geometry from GeoJson string.  The 'type' property is not a string.");
     } else {
       String type = (String) typeValue;
 
