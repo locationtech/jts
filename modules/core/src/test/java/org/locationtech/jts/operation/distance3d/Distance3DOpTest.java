@@ -14,6 +14,9 @@ package org.locationtech.jts.operation.distance3d;
 
 import static java.lang.Double.NaN;
 
+import java.util.Random;
+
+import org.locationtech.jts.algorithm.CGAlgorithms3D;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryFactory;
@@ -445,4 +448,46 @@ public class Distance3DOpTest extends TestCase
 		}
 		return reversed;
 	}
+
+  /**
+   * See https://github.com/locationtech/jts/issues/585
+   */
+  public void testLineLineSymmetric() throws Exception {
+    checkSymmetric("LINESTRING Z (1 0 0, 0 0 0)", "LINESTRING Z (0 2 0, 3 1 0)", Math.sqrt(2.5));
+  }
+
+  public void testLineLineZeroLength() throws Exception {
+    checkSymmetric("LINESTRING Z (0 0 0, 5 5 5)", "LINESTRING Z (1 2 3, 1 2 3)", Math.sqrt(2));
+  }
+
+  public void testLineLineTouching() throws Exception {
+    Geometry g1 = new WKTReader().read("LINESTRING Z (6.8 9.4 8.6, 3.4 1.4 1.4)");
+    Geometry g2 = new WKTReader().read("LINESTRING Z (3.4 1.4 1.4, 1.6 6.7 9.9)");
+    assertEquals(0.0, Distance3DOp.distance(g1, g2), 0.0);
+    assertEquals(0.0, Distance3DOp.distance(g2, g1), 0.0);
+  }
+
+  public void testLineLineParallel() throws Exception {
+    //-- the closest points are (0.3 0.1 0.2) and (4.9 4.5 2.9)
+    checkSymmetric("LINESTRING Z (0 0 0, 0.3 0.1 0.2)", "LINESTRING Z (4.9 4.5 2.9, 5.8 4.8 3.5)",
+        Math.sqrt(4.6 * 4.6 + 4.4 * 4.4 + 2.7 * 2.7));
+  }
+
+  public void testSegmentSegmentSymmetric() {
+    Random rnd = new Random(585);
+    for (int i = 0; i < 2000; i++) {
+      Coordinate[] p = new Coordinate[4];
+      for (int j = 0; j < 4; j++) p[j] = new Coordinate(rnd.nextInt(10), rnd.nextInt(10), rnd.nextInt(10));
+      double d1 = CGAlgorithms3D.distanceSegmentSegment(p[0], p[1], p[2], p[3]);
+      double d2 = CGAlgorithms3D.distanceSegmentSegment(p[2], p[3], p[0], p[1]);
+      assertEquals(d1, d2, 1e-9);
+    }
+  }
+
+  private void checkSymmetric(String wkt1, String wkt2, double expected) throws Exception {
+    Geometry g1 = new WKTReader().read(wkt1);
+    Geometry g2 = new WKTReader().read(wkt2);
+    assertEquals(expected, Distance3DOp.distance(g1, g2), 1e-9);
+    assertEquals(expected, Distance3DOp.distance(g2, g1), 1e-9);
+  }
 }
