@@ -69,7 +69,7 @@ public class CoordinateArrays {
    * Utility method ensuring array contents are of consistent dimension and measures.
    * <p>
    * Array is modified in place if required, coordinates are replaced in the array as required
-   * to ensure all coordinates have the same dimension and measures. The final dimension and
+   * to ensure all coordinates have the same dimension and measures. The final spatial dimension and
    * measures used are the maximum found when checking the array.
    * </p>
    *
@@ -81,28 +81,29 @@ public class CoordinateArrays {
       return;
     }
     // step one check
-    int maxDimension = -1;
+    int maxSpatial = -1;
     int maxMeasures = -1;
     boolean isConsistent = true;
     for (int i = 0; i < array.length; i++) {
       Coordinate coordinate = array[i];
       if (coordinate != null) {
-        int d = Coordinates.dimension(coordinate);
         int m = Coordinates.measures(coordinate);
-        if( maxDimension == -1){
-           maxDimension = d;
+        int s = Coordinates.dimension(coordinate) - m;
+        if( maxSpatial == -1){
+           maxSpatial = s;
            maxMeasures = m;
            continue;
         }
-        if( d != maxDimension || m != maxMeasures ){
+        if( s != maxSpatial || m != maxMeasures ){
           isConsistent = false;
-          maxDimension = Math.max(maxDimension, d);
+          maxSpatial = Math.max(maxSpatial, s);
           maxMeasures = Math.max(maxMeasures, m);
         }
       }
     }
     if (!isConsistent) {
       // step two fix
+      int maxDimension = maxSpatial + maxMeasures;
       Coordinate sample = Coordinates.create(maxDimension, maxMeasures);
       Class<?> type = sample.getClass();
 
