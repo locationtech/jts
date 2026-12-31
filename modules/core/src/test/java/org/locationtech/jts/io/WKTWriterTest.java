@@ -199,4 +199,69 @@ public class WKTWriterTest extends TestCase {
       assertEquals(7.0, lineZM.getPointN(1).getCoordinate().getZ());
       assertEquals(8.0, lineZM.getPointN(1).getCoordinate().getM());
   }
+
+  /**
+   * Nested empty geometries with dimensional markers must keep the marker and
+   * {@code EMPTY} as separate tokens so that {@link WKTReader} can parse the output.
+   */
+  public void testWriteNestedEmptyDimensionalGeometry() throws ParseException {
+    WKTReader reader = new WKTReader();
+    WKTWriter writer4 = new WKTWriter(4);
+
+    Geometry geometryZ = reader.read(
+        "GEOMETRYCOLLECTION Z ("
+            + "LINESTRING Z (0 0 1, 1 1 2), "
+            + "POINT Z EMPTY, MULTILINESTRING Z EMPTY)");
+    String writtenZ = writer4.write(geometryZ);
+    assertTrue(writtenZ.contains("POINT Z EMPTY"));
+    assertTrue(writtenZ.contains("MULTILINESTRING Z EMPTY"));
+    assertFalse(writtenZ.contains("ZEMPTY"));
+    reader.read(writtenZ);
+    assertEquals("POINT EMPTY", writer4.write(reader.read("POINT Z EMPTY")));
+
+    WKTWriter writerM = new WKTWriter(3);
+    writerM.setOutputOrdinates(Ordinate.createXYM());
+    Geometry geometryM = reader.read(
+        "GEOMETRYCOLLECTION M ("
+            + "LINESTRING M (0 0 1, 1 1 2), "
+            + "MULTILINESTRING M EMPTY)");
+    String writtenM = writerM.write(geometryM);
+    assertTrue(writtenM.contains("MULTILINESTRING M EMPTY"));
+    assertFalse(writtenM.contains("MEMPTY"));
+    reader.read(writtenM);
+
+    Geometry geometryZM = reader.read(
+        "GEOMETRYCOLLECTION ZM ("
+            + "LINESTRING ZM (0 0 1 2, 1 1 2 3), "
+            + "MULTILINESTRING ZM EMPTY)");
+    String writtenZM = writer4.write(geometryZM);
+    assertTrue(writtenZM.contains("MULTILINESTRING ZM EMPTY"));
+    assertFalse(writtenZM.contains("ZMEMPTY"));
+    reader.read(writtenZM);
+  }
+
+  public void testWriteEmptyInCollectionAllTypes() throws ParseException {
+    String[] types = { "POINT", "LINESTRING", "LINEARRING", "POLYGON",
+        "MULTIPOINT", "MULTILINESTRING", "MULTIPOLYGON", "GEOMETRYCOLLECTION" };
+    for (String type : types) {
+      checkWriteUnchanged("GEOMETRYCOLLECTION (POINT (1 2), " + type + " EMPTY)");
+      checkWriteUnchanged("GEOMETRYCOLLECTION Z(POINT Z(1 2 3), " + type + " Z EMPTY)");
+      checkWriteUnchanged("GEOMETRYCOLLECTION M(POINT M(1 2 4), " + type + " M EMPTY)");
+      checkWriteUnchanged("GEOMETRYCOLLECTION ZM(POINT ZM(1 2 3 4), " + type + " ZM EMPTY)");
+    }
+  }
+
+  public void testWriteEmptyElement() throws ParseException {
+    checkWriteUnchanged("MULTIPOINT Z(EMPTY, (1 2 3))");
+    checkWriteUnchanged("MULTIPOINT M((1 2 4), EMPTY)");
+    checkWriteUnchanged("MULTILINESTRING Z((0 0 1, 1 1 2), EMPTY)");
+    checkWriteUnchanged("MULTILINESTRING ZM(EMPTY, (0 0 1 2, 1 1 2 3))");
+    checkWriteUnchanged("MULTIPOLYGON Z(EMPTY, ((0 0 1, 1 0 1, 1 1 1, 0 0 1)))");
+    checkWriteUnchanged("POLYGON Z((0 0 1, 1 0 1, 1 1 1, 0 0 1), EMPTY)");
+  }
+
+  private void checkWriteUnchanged(String wkt) throws ParseException {
+    Geometry geometry = new WKTReader().read(wkt);
+    assertEquals(wkt, new WKTWriter(4).write(geometry));
+  }
 }

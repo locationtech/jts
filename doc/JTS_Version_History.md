@@ -64,6 +64,7 @@ Distributions for older JTS versions can be obtained at the
 * Add `BufferOp` hole erosion heuristic for rings (#1117)
 * Fix `BufferOp` element erosion for negative distance (#1119)
 * Fix writing XYM geometries as WKB (#1092)
+* Fix `WKTWriter` to separate `Z`, `M` and `ZM` from `EMPTY` for empty geometries in a collection (#1225)
 * Fix `WKBReader` allocate based on data read when reading from a stream (#1288)
 * Fix `DepthSegment` comparator (#1132)
 * Fix `BoundaryChainNoder` to split chains at self-touch nodes (also fixes `CoverageUnion`) (#1134)
