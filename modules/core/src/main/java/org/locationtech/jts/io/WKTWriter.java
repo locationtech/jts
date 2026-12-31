@@ -498,7 +498,7 @@ public class WKTWriter
   {
     writer.write(WKTConstants.POINT);
     writer.write(" ");
-    appendOrdinateText(outputOrdinates, writer);
+    appendOrdinateText(outputOrdinates, point.isEmpty(), writer);
     appendSequenceText(point.getCoordinateSequence(), outputOrdinates, useFormatting,
             level, false, writer, formatter);
   }
@@ -521,7 +521,7 @@ public class WKTWriter
   {
     writer.write(WKTConstants.LINESTRING);
     writer.write(" ");
-    appendOrdinateText(outputOrdinates, writer);
+    appendOrdinateText(outputOrdinates, lineString.isEmpty(), writer);
     appendSequenceText(lineString.getCoordinateSequence(), outputOrdinates, useFormatting,
             level, false, writer, formatter);
   }
@@ -544,7 +544,7 @@ public class WKTWriter
   {
     writer.write(WKTConstants.LINEARRING);
     writer.write(" ");
-    appendOrdinateText(outputOrdinates, writer);
+    appendOrdinateText(outputOrdinates, linearRing.isEmpty(), writer);
     appendSequenceText(linearRing.getCoordinateSequence(), outputOrdinates, useFormatting,
             level, false, writer, formatter);
   }
@@ -567,7 +567,7 @@ public class WKTWriter
   {
     writer.write(WKTConstants.POLYGON);
     writer.write(" ");
-    appendOrdinateText(outputOrdinates, writer);
+    appendOrdinateText(outputOrdinates, polygon.isEmpty(), writer);
     appendPolygonText(polygon, outputOrdinates, useFormatting,
             level, false, writer, formatter);
   }
@@ -590,7 +590,7 @@ public class WKTWriter
   {
     writer.write(WKTConstants.MULTIPOINT); 
     writer.write(" ");
-    appendOrdinateText(outputOrdinates, writer);
+    appendOrdinateText(outputOrdinates, multipoint.getNumGeometries() == 0, writer);
     appendMultiPointText(multipoint, outputOrdinates, useFormatting, level, writer, formatter);
   }
 
@@ -612,7 +612,7 @@ public class WKTWriter
   {
     writer.write(WKTConstants.MULTILINESTRING);
     writer.write(" ");
-    appendOrdinateText(outputOrdinates, writer);
+    appendOrdinateText(outputOrdinates, multiLineString.getNumGeometries() == 0, writer);
     appendMultiLineStringText(multiLineString, outputOrdinates, useFormatting,
             level, /*false, */writer, formatter);
   }
@@ -635,7 +635,7 @@ public class WKTWriter
   {
     writer.write(WKTConstants.MULTIPOLYGON);
     writer.write(" ");
-    appendOrdinateText(outputOrdinates, writer);
+    appendOrdinateText(outputOrdinates, multiPolygon.getNumGeometries() == 0, writer);
     appendMultiPolygonText(multiPolygon, outputOrdinates, useFormatting,
             level, writer, formatter);
   }
@@ -658,7 +658,7 @@ public class WKTWriter
   {
     writer.write(WKTConstants.GEOMETRYCOLLECTION);
     writer.write(" ");
-    appendOrdinateText(outputOrdinates, writer);
+    appendOrdinateText(outputOrdinates, geometryCollection.getNumGeometries() == 0, writer);
     appendGeometryCollectionText(geometryCollection, outputOrdinates,
             useFormatting, level, writer, formatter);
   }
@@ -717,29 +717,25 @@ public class WKTWriter
    *   {@link Ordinate#Z} and
    *   {@link Ordinate#M} values are included
    *   </li>
+   *   <li>append a space if any of these were written and {@code EMPTY} follows
+   *   </li>
    * </ul>
    *
    * @param outputOrdinates  a bit-pattern of ordinates to write.
+   * @param isEmpty        true if the geometry is written as {@code EMPTY}.
    * @param writer         the output writer to append to.
    * @throws IOException   if an error occurs while using the writer.
    */
-  private void appendOrdinateText(EnumSet<Ordinate> outputOrdinates, Writer writer) throws IOException {
+  private void appendOrdinateText(EnumSet<Ordinate> outputOrdinates, boolean isEmpty, Writer writer) throws IOException {
 
-    if (outputOrdinates.contains(Ordinate.Z))
+    boolean hasZ = outputOrdinates.contains(Ordinate.Z);
+    boolean hasM = outputOrdinates.contains(Ordinate.M);
+    if (hasZ)
       writer.append(WKTConstants.Z);
-    if (outputOrdinates.contains(Ordinate.M))
+    if (hasM)
       writer.append(WKTConstants.M);
-  }
-
-  /**
-   * Appends the {@code EMPTY} token, inserting a separator after any dimensional
-   * marker written by {@link #appendOrdinateText}.
-   */
-  private void appendEmptyText(EnumSet<Ordinate> outputOrdinates, Writer writer) throws IOException {
-    if (outputOrdinates.contains(Ordinate.Z) || outputOrdinates.contains(Ordinate.M)) {
-      writer.write(" ");
-    }
-    writer.write(WKTConstants.EMPTY);
+    if (isEmpty && (hasZ || hasM))
+      writer.append(" ");
   }
 
   /**
@@ -759,7 +755,7 @@ public class WKTWriter
     throws IOException
   {
     if (seq.size() == 0) {
-      appendEmptyText(outputOrdinates, writer);
+      writer.write(WKTConstants.EMPTY);
     }
     else {
       if (indentFirst) indent(useFormatting, level, writer);
@@ -796,7 +792,7 @@ public class WKTWriter
     throws IOException
   {
     if (polygon.isEmpty()) {
-      appendEmptyText(outputOrdinates, writer);
+      writer.write(WKTConstants.EMPTY);
     }
     else {
       if (indentFirst) indent(useFormatting, level, writer);
@@ -828,7 +824,7 @@ public class WKTWriter
     throws IOException
   {
     if (multiPoint.getNumGeometries() == 0) {
-      appendEmptyText(outputOrdinates, writer);
+      writer.write(WKTConstants.EMPTY);
     }
     else {
       writer.write("(");
@@ -861,7 +857,7 @@ public class WKTWriter
     throws IOException
   {
     if (multiLineString.getNumGeometries() == 0) {
-      appendEmptyText(outputOrdinates, writer);
+      writer.write(WKTConstants.EMPTY);
     }
     else {
       int level2 = level;
@@ -896,7 +892,7 @@ public class WKTWriter
     throws IOException
   {
     if (multiPolygon.getNumGeometries() == 0) {
-      appendEmptyText(outputOrdinates, writer);
+      writer.write(WKTConstants.EMPTY);
     }
     else {
       int level2 = level;
@@ -931,7 +927,7 @@ public class WKTWriter
     throws IOException
   {
     if (geometryCollection.getNumGeometries() == 0) {
-      appendEmptyText(outputOrdinates, writer);
+      writer.write(WKTConstants.EMPTY);
     }
     else {
       int level2 = level;

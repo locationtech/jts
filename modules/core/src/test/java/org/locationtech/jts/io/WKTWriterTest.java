@@ -239,4 +239,29 @@ public class WKTWriterTest extends TestCase {
     assertFalse(writtenZM.contains("ZMEMPTY"));
     reader.read(writtenZM);
   }
+
+  public void testWriteEmptyInCollectionAllTypes() throws ParseException {
+    String[] types = { "POINT", "LINESTRING", "LINEARRING", "POLYGON",
+        "MULTIPOINT", "MULTILINESTRING", "MULTIPOLYGON", "GEOMETRYCOLLECTION" };
+    for (String type : types) {
+      checkWriteUnchanged("GEOMETRYCOLLECTION (POINT (1 2), " + type + " EMPTY)");
+      checkWriteUnchanged("GEOMETRYCOLLECTION Z(POINT Z(1 2 3), " + type + " Z EMPTY)");
+      checkWriteUnchanged("GEOMETRYCOLLECTION M(POINT M(1 2 4), " + type + " M EMPTY)");
+      checkWriteUnchanged("GEOMETRYCOLLECTION ZM(POINT ZM(1 2 3 4), " + type + " ZM EMPTY)");
+    }
+  }
+
+  public void testWriteEmptyElement() throws ParseException {
+    checkWriteUnchanged("MULTIPOINT Z(EMPTY, (1 2 3))");
+    checkWriteUnchanged("MULTIPOINT M((1 2 4), EMPTY)");
+    checkWriteUnchanged("MULTILINESTRING Z((0 0 1, 1 1 2), EMPTY)");
+    checkWriteUnchanged("MULTILINESTRING ZM(EMPTY, (0 0 1 2, 1 1 2 3))");
+    checkWriteUnchanged("MULTIPOLYGON Z(EMPTY, ((0 0 1, 1 0 1, 1 1 1, 0 0 1)))");
+    checkWriteUnchanged("POLYGON Z((0 0 1, 1 0 1, 1 1 1, 0 0 1), EMPTY)");
+  }
+
+  private void checkWriteUnchanged(String wkt) throws ParseException {
+    Geometry geometry = new WKTReader().read(wkt);
+    assertEquals(wkt, new WKTWriter(4).write(geometry));
+  }
 }
