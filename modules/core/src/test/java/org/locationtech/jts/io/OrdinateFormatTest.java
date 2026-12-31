@@ -37,6 +37,10 @@ public class OrdinateFormatTest extends TestCase {
     checkFormat(0.0123456789012345, "0.0123456789012345");
   }
 
+  public void testAllLocales() {
+    checkFormatAllLocales(-1234.56789, 3, "-1234.568");
+  }
+
   public void testLimitedFractionDigits2() {
     checkFormat(1.123456789012345, 2, "1.12");
     checkFormat(1.123456789012345, 3, "1.123");
@@ -74,14 +78,21 @@ public class OrdinateFormatTest extends TestCase {
   }
   
   private void checkFormatAllLocales(double d, int maxFractionDigits, String expected) {
-    OrdinateFormat format = OrdinateFormat.create(maxFractionDigits);
-    String actual = format.format(d);
-    assertEquals(expected, actual);
+    Locale defaultLocale = Locale.getDefault();
+    try {
+      for (Locale locale : Locale.getAvailableLocales()) {
+        checkFormatLocale(locale, d, maxFractionDigits, expected);
+      }
+    }
+    finally {
+      Locale.setDefault(defaultLocale);
+    }
   }
   
-  private void checkFormatLocales(Locale locale, double d, int maxFractionDigits, String expected) {
+  private void checkFormatLocale(Locale locale, double d, int maxFractionDigits, String expected) {
+    Locale.setDefault(locale);
     OrdinateFormat format = OrdinateFormat.create(maxFractionDigits);
     String actual = format.format(d);
-    assertEquals(expected, actual);
+    assertEquals("Locale " + locale, expected, actual);
   }
 }
