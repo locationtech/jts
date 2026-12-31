@@ -95,6 +95,7 @@ Distributions for older JTS versions can be obtained at the
 * Fix `TWKBWriter` to respect `setEncodeZ` and `setEncodeM`, and keep Z and M when the first element is empty (#1294)
 * Fix HPRtree node bounds to cover only their own items (#1292)
 * Fix hashCode of `Coordinate`, `LineSegment` and `EdgeKey` for negative zero (#1301)
+* Fix `GeometryFactory.createMultiPointFromCoords` to keep Z and M for coordinates with mixed dimensions (#1317, #1318)
 
 ### Performance Improvements
 

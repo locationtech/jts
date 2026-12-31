@@ -162,8 +162,12 @@ public class CoordinateArraysTest extends GeometryTestCase {
     };
     // process into array with dimension 4 and measures 1
     CoordinateArrays.enforceConsistency(array);
-    assertEquals( 3, CoordinateArrays.dimension(array));
+    assertEquals( 4, CoordinateArrays.dimension(array));
     assertEquals( 1, CoordinateArrays.measures(array));
+    assertEquals( 0.0, array[0].getZ());
+    assertTrue( Double.isNaN(array[0].getM()));
+    assertTrue( Double.isNaN(array[1].getZ()));
+    assertEquals( 1.0, array[1].getM());
 
     CoordinateArrays.enforceConsistency(array2);
     

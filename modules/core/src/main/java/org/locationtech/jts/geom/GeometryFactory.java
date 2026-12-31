@@ -409,22 +409,25 @@ public class GeometryFactory
    * @deprecated Use {@link GeometryFactory#createMultiPointFromCoords} instead
    */
   public MultiPoint createMultiPoint(Coordinate[] coordinates) {
-      return createMultiPoint(coordinates != null
-                              ? getCoordinateSequenceFactory().create(coordinates)
-                              : null);
+    return createMultiPointFromCoords(coordinates);
   }
 
   /**
    * Creates a {@link MultiPoint} using the given {@link Coordinate}s.
    * A null or empty array will create an empty MultiPoint.
+   * If the coordinates have different dimensions, the points are created with
+   * all the dimensions present, using NaN for missing values.
    *
    * @param coordinates an array (without null elements), or an empty array, or <code>null</code>
    * @return a MultiPoint object
    */
   public MultiPoint createMultiPointFromCoords(Coordinate[] coordinates) {
-      return createMultiPoint(coordinates != null
-                              ? getCoordinateSequenceFactory().create(coordinates)
-                              : null);
+    if (coordinates == null) {
+      return createMultiPoint();
+    }
+    Coordinate[] pts = coordinates.clone();
+    CoordinateArrays.enforceConsistency(pts);
+    return createMultiPoint(getCoordinateSequenceFactory().create(pts));
   }
 
   /**

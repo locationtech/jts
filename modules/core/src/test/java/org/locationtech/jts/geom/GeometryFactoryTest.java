@@ -103,6 +103,42 @@ public class GeometryFactoryTest extends GeometryTestCase {
       assertEquals(mpSeq.getOrdinate(0, i), pSeq.getOrdinate(0, i));
   }
   
+  public void testMultiPointFromCoordsMixedDimensions()
+  {
+    Coordinate xy = new CoordinateXY(1, 2);
+    Coordinate xyz = new Coordinate(3, 4, 5);
+    Coordinate xym = new CoordinateXYM(6, 7, 8);
+    Coordinate xyzm = new CoordinateXYZM(9, 10, 11, 12);
+    checkMultiPointFromCoords(4, 1, xyz, xym);
+    checkMultiPointFromCoords(4, 1, xym, xyz);
+    checkMultiPointFromCoords(3, 0, xy, xyz);
+    checkMultiPointFromCoords(3, 1, xy, xym);
+    checkMultiPointFromCoords(4, 1, xym, xyzm);
+    checkMultiPointFromCoords(4, 1, xy, xyz, xym, xyzm);
+  }
+
+  private void checkMultiPointFromCoords(int dimension, int measures, Coordinate... pts)
+  {
+    checkMultiPointFromCoords(CoordinateArraySequenceFactory.instance(), dimension, measures, pts);
+    checkMultiPointFromCoords(PackedCoordinateSequenceFactory.DOUBLE_FACTORY, dimension, measures, pts);
+  }
+
+  private void checkMultiPointFromCoords(CoordinateSequenceFactory csFactory, int dimension, int measures, Coordinate[] pts)
+  {
+    Coordinate[] input = pts.clone();
+    MultiPoint mp = new GeometryFactory(csFactory).createMultiPointFromCoords(input);
+    for (int i = 0; i < pts.length; i++) {
+      assertSame(pts[i], input[i]);
+      CoordinateSequence seq = ((Point) mp.getGeometryN(i)).getCoordinateSequence();
+      assertEquals(dimension, seq.getDimension());
+      assertEquals(measures, seq.getMeasures());
+      assertEquals(pts[i].getX(), seq.getX(0));
+      assertEquals(pts[i].getY(), seq.getY(0));
+      assertEquals(pts[i].getZ(), seq.getZ(0));
+      assertEquals(pts[i].getM(), seq.getM(0));
+    }
+  }
+
   /**
      * CoordinateArraySequences default their dimension to 3 unless explicitly told otherwise.
      * This test ensures that GeometryFactory.createGeometry() recreates the input dimension properly.
