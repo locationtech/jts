@@ -349,19 +349,19 @@ public class CoordinateSequencesTest extends TestCase {
     if (num == 0) return fillNonPlanarDimensions(sequence);
 
     sequence.setOrdinate(0, 0, 10);
-    sequence.setOrdinate(0, 0, 10);
+    sequence.setOrdinate(0, 1, 10);
     if (num == 1) return fillNonPlanarDimensions(sequence);
 
-    sequence.setOrdinate(0, 0, 20);
-    sequence.setOrdinate(0, 0, 10);
+    sequence.setOrdinate(1, 0, 20);
+    sequence.setOrdinate(1, 1, 10);
     if (num == 2) return fillNonPlanarDimensions(sequence);
 
-    sequence.setOrdinate(0, 0, 20);
-    sequence.setOrdinate(0, 0, 20);
+    sequence.setOrdinate(2, 0, 20);
+    sequence.setOrdinate(2, 1, 20);
     if (num == 3) return fillNonPlanarDimensions(sequence);
 
-    sequence.setOrdinate(0, 0, 10.0000000000001);
-    sequence.setOrdinate(0, 0,  9.9999999999999);
+    sequence.setOrdinate(3, 0, 10.00001);
+    sequence.setOrdinate(3, 1,  9.99999);
     return fillNonPlanarDimensions(sequence);
 
   }

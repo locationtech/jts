@@ -151,14 +151,13 @@ public class RelateNGBoundaryNodeRuleTest
   
   public void testLineStringInteriorTouchMultivalent()
   {
-    String a = "POLYGON EMPTY";
-    String b = "MULTILINESTRING ((0 0, 0 1), (0 1, 1 1, 1 0, 0 0))";
+    String a = "LINESTRING (0 0, 20 0)";
+    String b = "LINESTRING (10 0, 10 10)";
 
-    // closed line has no boundary under SFS rule
-    runRelate(a, b,  BoundaryNodeRule.OGC_SFS_BOUNDARY_RULE,   "FFFFFF1F2"    );
-    
-    // closed line has boundary under ENDPOINT rule
-    runRelate(a, b,  BoundaryNodeRule.ENDPOINT_BOUNDARY_RULE,  "FFFFFF102"    );
+    // under Mod2, B endpoint is boundary - A.int / B.bdy = 0
+    runRelate(a, b,  BoundaryNodeRule.OGC_SFS_BOUNDARY_RULE,   "F01FF0102"    );
+    // under MultiValent, neither line has a boundary - A.int / B.int = 0
+    runRelate(a, b,  BoundaryNodeRule.MULTIVALENT_ENDPOINT_BOUNDARY_RULE,  "0F1FFF1F2"    );
   }
 
   void runRelate(String wkt1, String wkt2, BoundaryNodeRule bnRule, String expectedIM)

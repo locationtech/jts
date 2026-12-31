@@ -11,7 +11,7 @@
  */
 package org.locationtech.jts.io.gml2;
 
-import java.io.FileReader;
+import java.io.InputStreamReader;
 import java.io.IOException;
 
 import javax.xml.parsers.ParserConfigurationException;
@@ -30,12 +30,12 @@ import org.xml.sax.SAXException;
 
 import junit.framework.TestCase;
 
-public class GMLReaderTestCase extends TestCase 
+public class GMLReaderFileTest extends TestCase 
 {
 
-	private static final String TEST_DIR = "bin/data/";
+	private static final String TEST_DIR = "/testdata/gml2/";
 	
-	public GMLReaderTestCase(String arg0) {
+	public GMLReaderFileTest(String arg0) {
 		super(arg0);
 		// TODO Auto-generated constructor stub
 	}
@@ -44,7 +44,7 @@ public class GMLReaderTestCase extends TestCase
 	protected static GeometryFactory geometryFactory = new GeometryFactory(precisionModel);
 	
 	public void testPointRead() throws SAXException, IOException, ParserConfigurationException{
-		FileReader fr = new FileReader(TEST_DIR + "points.xml");
+		InputStreamReader fr = new InputStreamReader(getClass().getResourceAsStream(TEST_DIR + "points.xml"));
 		
 		GMLReader gr = new GMLReader();
 		Geometry g = gr.read(fr,geometryFactory);
@@ -59,7 +59,7 @@ public class GMLReaderTestCase extends TestCase
 	}
 
 	public void testLineStringRead() throws SAXException, IOException, ParserConfigurationException{
-		FileReader fr = new FileReader(TEST_DIR + "linestrings.xml");
+		InputStreamReader fr = new InputStreamReader(getClass().getResourceAsStream(TEST_DIR + "linestrings.xml"));
 		
 		GMLReader gr = new GMLReader();
 		Geometry g = gr.read(fr,geometryFactory);
@@ -74,7 +74,7 @@ public class GMLReaderTestCase extends TestCase
 	}
 
 	public void testPolygonRead() throws SAXException, IOException, ParserConfigurationException{
-		FileReader fr = new FileReader(TEST_DIR + "polygons.xml");
+		InputStreamReader fr = new InputStreamReader(getClass().getResourceAsStream(TEST_DIR + "polygons.xml"));
 		
 		GMLReader gr = new GMLReader();
 		Geometry g = gr.read(fr,geometryFactory);
@@ -89,7 +89,7 @@ public class GMLReaderTestCase extends TestCase
 	}
 	
 	public void testMultiPointRead() throws SAXException, IOException, ParserConfigurationException{
-		FileReader fr = new FileReader(TEST_DIR + "multipoints.xml");
+		InputStreamReader fr = new InputStreamReader(getClass().getResourceAsStream(TEST_DIR + "multipoints.xml"));
 		
 		GMLReader gr = new GMLReader();
 		Geometry g = gr.read(fr,geometryFactory);
@@ -104,7 +104,7 @@ public class GMLReaderTestCase extends TestCase
 	}
 
 	public void testMultiLineStringRead() throws SAXException, IOException, ParserConfigurationException{
-		FileReader fr = new FileReader(TEST_DIR + "multilinestrings.xml");
+		InputStreamReader fr = new InputStreamReader(getClass().getResourceAsStream(TEST_DIR + "multilinestrings.xml"));
 		
 		GMLReader gr = new GMLReader();
 		Geometry g = gr.read(fr,geometryFactory);
@@ -119,7 +119,7 @@ public class GMLReaderTestCase extends TestCase
 	}
 
 	public void testMultiPolygonRead() throws SAXException, IOException, ParserConfigurationException{
-		FileReader fr = new FileReader(TEST_DIR + "multipolygons.xml");
+		InputStreamReader fr = new InputStreamReader(getClass().getResourceAsStream(TEST_DIR + "multipolygons.xml"));
 		
 		GMLReader gr = new GMLReader();
 		Geometry g = gr.read(fr,geometryFactory);

@@ -327,7 +327,7 @@ public class DDBasicTest
   	DD xdd = new DD(x);
   	DD rr = xdd.reciprocal().reciprocal();
   	
-  	double err = xdd.subtract(rr).doubleValue();
+  	double err = xdd.subtract(rr).abs().doubleValue();
   	
   	//System.out.println("DD Recip = " + xdd 
   	//		+ " DD delta= " + err
@@ -343,7 +343,7 @@ public class DDBasicTest
   	//System.out.println("Pow(" + x + ", " + exp + ") = " + pow);
   	DD pow2 = slowPow(xdd, exp);
   	
-  	double err = pow.subtract(pow2).doubleValue();
+  	double err = pow.subtract(pow2).abs().doubleValue();
   	
   	boolean isOK = err < errBound;
   	if (! isOK)

@@ -431,8 +431,8 @@ public class GeometryImplTest extends TestCase {
         assertTrue(somethingExactlyEqual.equalsExact(x));
         assertTrue(!x.equalsExact(somethingEqualButNotExactly));
         assertTrue(!somethingEqualButNotExactly.equalsExact(x));
-        assertTrue(!x.equalsExact(somethingEqualButNotExactly));
-        assertTrue(!somethingEqualButNotExactly.equalsExact(x));
+        assertTrue(!x.equalsExact(somethingNotEqualButSameClass));
+        assertTrue(!somethingNotEqualButSameClass.equalsExact(x));
         assertTrue(!x.equalsExact(differentClass));
         assertTrue(!differentClass.equalsExact(x));
     }

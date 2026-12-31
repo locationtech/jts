@@ -50,10 +50,10 @@ public class OverlayNGStrictModeTest extends GeometryTestCase {
     checkEqual(expected, actual);
   }
 
-  public void testPolygonResultMixedIntersection() {
-    Geometry a = read("POLYGON ((10 30, 60 30, 60 10, 10 10, 10 30))");
-    Geometry b = read("POLYGON ((10 50, 60 50, 60 30, 30 30, 10 10, 10 50))");
-    Geometry expected = read("POLYGON ((30 30, 10 10, 10 30, 30 30))");
+  public void testPolygonTouchAPIntersection() {
+    Geometry a = read("POLYGON ((10 10, 10 30, 30 30, 30 10, 10 10))");
+    Geometry b = read("POLYGON ((40 10, 30 15, 35 20, 25 30, 40 30, 40 10))");
+    Geometry expected = read("POLYGON ((30 25, 25 30, 30 30, 30 25))");
     Geometry actual = intersection(a, b);
     checkEqual(expected, actual);
   }

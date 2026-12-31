@@ -128,7 +128,7 @@ public abstract class CoordinateSequenceTestBase
   {
     Coordinate[] coords = new Coordinate[size];
     for (int i = 0; i < size; i++) {
-      double base = 2 * 1;
+      double base = 2 * i;
       coords[i] = new Coordinate(base, base + 1, base + 2);
     }
     return coords;
