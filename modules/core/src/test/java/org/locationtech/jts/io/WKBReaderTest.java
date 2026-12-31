@@ -222,15 +222,13 @@ public class WKBReaderTest  extends TestCase
 
   public void testHugeCountFromStream() throws Exception
   {
-    // LineString header claiming 100,000,000 coordinates with no body.
-    // Reading from a stream must not allocate for the claimed count
-    // before coordinate data arrives.
+    // LineString header claiming 100,000,000 coordinates
     byte[] header = WKBReader.hexToBytes("010200000000E1F505");
     try {
       new WKBReader().read(new InputStreamInStream(new ByteArrayInputStream(header)));
       fail();
     } catch (ParseException e) {
-      // expected: truncated input, not OutOfMemoryError
+      // expected
     }
     // GeometryCollection header claiming 100,000,000 elements
     byte[] collectionHeader = WKBReader.hexToBytes("010700000000E1F505");
