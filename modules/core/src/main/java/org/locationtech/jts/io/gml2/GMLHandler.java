@@ -88,7 +88,7 @@ public class GMLHandler extends DefaultHandler {
 			text.append(str);
 		}
 
-		protected List children = null;
+		protected List children = new LinkedList();
 
 		/**
 		 * Store param for the future
@@ -96,10 +96,7 @@ public class GMLHandler extends DefaultHandler {
 		 * @param obj
 		 */
 		public void keep(Object obj) {
-			if (children == null)
-				children = new LinkedList();
 			children.add(obj);
-
 		}
 
 		/**
@@ -208,7 +205,15 @@ public class GMLHandler extends DefaultHandler {
 		Handler thisAction = (Handler) stack.pop();
 		if (thisAction.strategy == MULTI_GEOMETRY)
 			nestingDepth--;
-		((Handler) stack.peek()).keep(thisAction.create(gf));
+		Object value;
+		try {
+			value = thisAction.create(gf);
+		} catch (ClassCastException | ArrayStoreException | IllegalArgumentException e) {
+			throw new SAXException("Invalid GML element: " + qName, e);
+		}
+		if (stack.size() == 1 && !(value instanceof Geometry))
+			throw new SAXException("GML element is not a geometry: " + qName);
+		((Handler) stack.peek()).keep(value);
 	}
 
 	/**
