@@ -6,9 +6,12 @@ import java.nio.file.Files;
 
 import javax.xml.parsers.ParserConfigurationException;
 
+import org.locationtech.jts.geom.CoordinateSequence;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.PrecisionModel;
+import org.locationtech.jts.geom.impl.PackedCoordinateSequenceFactory;
 import org.locationtech.jts.io.WKBReader;
 import org.xml.sax.SAXException;
 
@@ -18,6 +21,7 @@ import test.jts.GeometryTestCase;
 public class GMLReaderTest extends GeometryTestCase {
   private static final int DEFAULT_SRID = 9876;
   private static final GeometryFactory geometryFactory = new GeometryFactory(new PrecisionModel(), DEFAULT_SRID);
+  private static final GeometryFactory packedFactory = new GeometryFactory(PackedCoordinateSequenceFactory.DOUBLE_FACTORY);
 
   public static void main(String args[]) {
     TestRunner.run(GMLReaderTest.class);
@@ -165,6 +169,79 @@ public class GMLReaderTest extends GeometryTestCase {
         "Cannot create an ordinate without text to parse");
     checkReadError("<gml:Point><gml:coord><gml:X>1</gml:X><gml:Y/></gml:coord></gml:Point>",
         "Cannot create an ordinate without text to parse");
+  }
+
+  public void testCoordinatesEmptySeparator() throws Exception {
+    checkReadError("<gml:Point><gml:coordinates cs=''>1,2</gml:coordinates></gml:Point>",
+        "Coordinate separator cannot be empty");
+  }
+
+  public void testCoordinatesPackedDimension() throws Exception {
+    String gml = "<gml:LineString><gml:coordinates>1,2,3,4,5,6 7,8,9,10,11,12</gml:coordinates></gml:LineString>";
+    LineString line = (LineString) new GMLReader().read(gml, packedFactory);
+    CoordinateSequence seq = line.getCoordinateSequence();
+    assertEquals(6, seq.getDimension());
+    assertEquals(6.0, seq.getOrdinate(0, 5));
+    assertEquals(12.0, seq.getOrdinate(1, 5));
+  }
+
+  public void testCoordinatesDimensionExceedsOrdinates() throws Exception {
+    StringBuilder gml = new StringBuilder("<gml:LineString><gml:coordinates>1,2,3,4,5,6,7,8,9,10");
+    for (int i = 0; i < 20; i++) {
+      gml.append(" 1");
+    }
+    gml.append("</gml:coordinates></gml:LineString>");
+    checkReadError(gml.toString(), "Coordinate dimension exceeds the ordinates provided");
+  }
+
+  public void testCoordinatesSeparators() {
+    for (String separator : new String[] { "|", "*", "+", "?", "(", "[", "{", "$", "^", "\\", "." }) {
+      checkRead("<gml:Point><gml:coordinates decimal=',' cs='" + separator + "'>1,5" + separator + "2</gml:coordinates></gml:Point>",
+          "POINT (1.5 2)");
+      checkRead("<gml:LineString><gml:coordinates ts='" + separator + "'>1,2" + separator + "3,4</gml:coordinates></gml:LineString>",
+          "LINESTRING (1 2, 3 4)");
+      checkRead("<gml:Point><gml:coordinates decimal='" + separator + "'>1" + separator + "5,2</gml:coordinates></gml:Point>",
+          "POINT (1.5 2)");
+    }
+  }
+
+  public void testEmptyElement() throws Exception {
+    checkReadError("<gml:Point/>", "Cannot create a point without exactly one coordinate");
+    checkReadError("<gml:Point><gml:coord/></gml:Point>", "Cannot create a coordinate without atleast one axis");
+    checkReadError("<gml:LineString/>",
+        "Cannot create a linestring without atleast two coordinates or one coordinate sequence");
+    checkReadError("<gml:Polygon/>", "Cannot create a polygon without atleast one linear ring");
+    checkReadError("<gml:MultiPoint/>", "Cannot create a multi-point without atleast one point");
+    checkReadError("<gml:MultiPoint><gml:pointMember/></gml:MultiPoint>",
+        "Geometry Members may only contain one geometry.");
+  }
+
+  public void testPointMultipleCoordinates() throws Exception {
+    checkReadError("<gml:Point><gml:coordinates>1,2 3,4</gml:coordinates></gml:Point>",
+        "Cannot create a point without exactly one coordinate");
+  }
+
+  public void testInvalidChildElement() throws Exception {
+    String point = "<gml:Point><gml:coordinates>1,2</gml:coordinates></gml:Point>";
+    checkReadError("<gml:Point>" + point + "</gml:Point>", "Invalid GML element: gml:Point");
+    checkReadError("<gml:Point><gml:coord>" + point + "</gml:coord></gml:Point>", "Invalid GML element: gml:coord");
+    checkReadError("<gml:Polygon><gml:outerBoundaryIs>" + point + "</gml:outerBoundaryIs></gml:Polygon>",
+        "Invalid GML element: gml:Polygon");
+    checkReadError("<gml:MultiLineString><gml:lineStringMember>" + point + "</gml:lineStringMember></gml:MultiLineString>",
+        "Invalid GML element: gml:MultiLineString");
+  }
+
+  public void testInvalidCoordinateCount() throws Exception {
+    checkReadError("<gml:LineString><gml:coordinates>1,2</gml:coordinates></gml:LineString>",
+        "Invalid GML element: gml:LineString");
+    checkReadError("<gml:LinearRing><gml:coordinates>0,0 1,0 1,1 0,1</gml:coordinates></gml:LinearRing>",
+        "Invalid GML element: gml:LinearRing");
+  }
+
+  public void testRootNotGeometry() throws Exception {
+    checkReadError("<gml:coordinates>1,2</gml:coordinates>", "GML element is not a geometry: gml:coordinates");
+    checkReadError("<gml:Box><gml:coordinates>1,2 3,4</gml:coordinates></gml:Box>",
+        "GML element is not a geometry: gml:Box");
   }
 
   private static String nest(int depth) {

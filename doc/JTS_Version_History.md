@@ -53,6 +53,8 @@ Distributions for older JTS versions can be obtained at the
 * Fix `KMLReader` to read a `MultiGeometry` nested in a `MultiGeometry` (#1309)
 * Fix `GMLReader` to read `geometryMember`, and throw `SAXException` for unsupported elements (#1311)
 * Fix `GMLReader` to throw `SAXException` for invalid or empty ordinates (#1286)
+* Fix `GMLReader` to throw `SAXException` for malformed GML, and limit allocation based on input size (#1286)
+* Fix `GMLReader` to read `cs`, `ts` and `decimal` separators which are regular expression characters (#1286)
 * Fix `GeoJsonReader` to throw `ParseException` for malformed members (#1281)
 * Fix `TWKBReader` to throw `ParseException` for malformed input, and limit allocation based on input size (#1264)
 * Fix `RelateNG` intersection matrix for empty and non-empty geometries (#1090)

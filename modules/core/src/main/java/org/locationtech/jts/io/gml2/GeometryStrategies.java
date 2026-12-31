@@ -13,7 +13,6 @@ package org.locationtech.jts.io.gml2;
 
 import java.util.HashMap;
 import java.util.List;
-import java.util.WeakHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -83,7 +82,10 @@ public class GeometryStrategies{
 				if(c instanceof Coordinate){
 					p = gf.createPoint((Coordinate)c);
 				}else{
-					p = gf.createPoint((CoordinateSequence)c);
+					CoordinateSequence cs = (CoordinateSequence)c;
+					if(cs.size()!=1)
+						throw new SAXException("Cannot create a point without exactly one coordinate");
+					p = gf.createPoint(cs);
 				}
 				if(p.getSRID()!=srid)
 					p.setSRID(srid);
@@ -305,8 +307,6 @@ public class GeometryStrategies{
 		// coordinates
 		strats.put(GMLConstants.GML_COORDINATES.toLowerCase(),new ParseStrategy(){
 
-			private WeakHashMap patterns = new WeakHashMap();
-			
 			public Object parse(Handler arg, GeometryFactory gf) throws SAXException {
 				// one child, either a coord
 				// or a coordinate sequence
@@ -329,6 +329,9 @@ public class GeometryStrategies{
 				else if(arg.attrs.getIndex(GMLConstants.GML_NAMESPACE,"cs")>=0)
 					coordSeperator = arg.attrs.getValue(GMLConstants.GML_NAMESPACE,"cs");
 
+				if(coordSeperator.length() == 0)
+					throw new SAXException("Coordinate separator cannot be empty");
+
 				if(arg.attrs.getIndex("ts")>=0)
 					toupleSeperator = arg.attrs.getValue("ts");
 				else if(arg.attrs.getIndex(GMLConstants.GML_NAMESPACE,"ts")>=0)
@@ -343,21 +346,7 @@ public class GeometryStrategies{
 				 */
 				t = t.replaceAll("\\s*,\\s*", ",");
 				
-				Pattern ptn = (Pattern) patterns.get(toupleSeperator);
-				if(ptn == null){
-					String ts = new String(toupleSeperator);
-					if(ts.indexOf('\\')>-1){
-						// need to escape it
-						ts = ts.replaceAll("\\\\","\\\\\\\\");
-					}
-					if(ts.indexOf('.')>-1){
-						// need to escape it
-						ts = ts.replaceAll("\\.","\\\\.");
-					}
-					ptn = Pattern.compile(ts);
-					patterns.put(toupleSeperator,ptn);
-				}
-				String[] touples = ptn.split(t.trim());//  t.trim().split(toupleSeperator);
+				String[] touples = t.trim().split(Pattern.quote(toupleSeperator));
 				
 				if(touples.length == 0)
 					throw new SAXException("Cannot create a coordinate sequence without a touple to parse");
@@ -380,34 +369,23 @@ public class GeometryStrategies{
 					throw new SAXException("Cannot create a coordinate sequence without a non-null touple to parse");
 				
 				int dim = StringUtil.split(touples[0], coordSeperator).length;
+				if(dim > 4 && (long) dim * numNonNullTouples > t.length())
+					throw new SAXException("Coordinate dimension exceeds the ordinates provided");
 				CoordinateSequence cs = gf.getCoordinateSequenceFactory().create(numNonNullTouples,dim);
 				dim = cs.getDimension(); // max dim
 				
 				boolean replaceDec = !".".equals(decimal);
+				Pattern coordPattern = Pattern.compile(Pattern.quote(coordSeperator));
 				
 				for(int i=0;i<numNonNullTouples;i++){
 					// for each touple, split, parse, add
 
-					ptn = (Pattern) patterns.get(coordSeperator);
-					if(ptn == null){
-						String ts = new String(coordSeperator);
-						if(ts.indexOf('\\')>-1){
-							// need to escape it
-							ts = ts.replaceAll("\\\\","\\\\\\\\");
-						}
-						if(ts.indexOf('.')>-1){
-							// need to escape it
-							ts = ts.replaceAll("\\.","\\\\.");
-						}
-						ptn = Pattern.compile(ts);
-						patterns.put(coordSeperator,ptn);
-					}
-					String[] coords = ptn.split(touples[i]);//  touples[i].split(coordSeperator);
+					String[] coords = coordPattern.split(touples[i]);
 					
 					int dimIndex = 0;
 					for(int j=0;j<coords.length && j<dim;j++){
 						if(coords[j] != null && !"".equals(coords[j].trim())){
-							double ordinate = parseOrdinate(replaceDec?coords[j].replaceAll(decimal,"."):coords[j]);
+							double ordinate = parseOrdinate(replaceDec?coords[j].replace(decimal,"."):coords[j]);
 							cs.setOrdinate(i,dimIndex++,ordinate);
 						}
 					}

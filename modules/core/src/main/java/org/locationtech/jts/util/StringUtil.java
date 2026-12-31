@@ -39,17 +39,18 @@ public class StringUtil
  public static String[] split(String s, String separator)
  {
    int separatorlen = separator.length();
+   if (separatorlen == 0)
+     throw new IllegalArgumentException("Separator cannot be empty");
    ArrayList tokenList = new ArrayList();
-   String tmpString = "" + s;
-   int pos = tmpString.indexOf(separator);
+   int start = 0;
+   int pos = s.indexOf(separator);
    while (pos >= 0) {
-     String token = tmpString.substring(0, pos);
-     tokenList.add(token);
-     tmpString = tmpString.substring(pos + separatorlen);
-     pos = tmpString.indexOf(separator);
+     tokenList.add(s.substring(start, pos));
+     start = pos + separatorlen;
+     pos = s.indexOf(separator, start);
    }
-   if (tmpString.length() > 0)
-     tokenList.add(tmpString);
+   if (start < s.length())
+     tokenList.add(s.substring(start));
    String[] res = new String[tokenList.size()];
    for (int i = 0; i < res.length; i++) {
      res[i] = (String) tokenList.get(i);
