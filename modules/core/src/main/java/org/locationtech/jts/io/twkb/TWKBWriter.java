@@ -23,6 +23,7 @@ import java.util.Objects;
 import org.locationtech.jts.geom.CoordinateSequence;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryCollection;
+import org.locationtech.jts.geom.GeometryComponentFilter;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.LinearRing;
 import org.locationtech.jts.geom.MultiLineString;
@@ -71,6 +72,8 @@ public class TWKBWriter {
 
     /**
      * Whether to write the Z dimension of geometries that have one. Defaults to {@code true}
+     * <p>
+     * The Z dimension is not written if all Z values are NaN.
      */
     public TWKBWriter setEncodeZ(boolean includeZDimension) {
         encodeZ = includeZDimension;
@@ -79,6 +82,8 @@ public class TWKBWriter {
 
     /**
      * Whether to write the M dimension of geometries that have one. Defaults to {@code true}
+     * <p>
+     * The M dimension is not written if all M values are NaN.
      */
     public TWKBWriter setEncodeM(boolean includeMDimension) {
         encodeM = includeMDimension;
@@ -404,26 +409,42 @@ public class TWKBWriter {
     }
 
     private TWKBHeader setDimensions(Geometry g, TWKBHeader header) {
-        if (g.isEmpty()) {
-            return header.setHasZ(false).setHasM(false);
-        }
-        if (g instanceof Point) {
-            return setDimensions(((Point) g).getCoordinateSequence(), header);
-        }
-        if (g instanceof LineString) {
-            return setDimensions(((LineString) g).getCoordinateSequence(), header);
-        }
-        if (g instanceof Polygon) {
-            return setDimensions(((Polygon) g).getExteriorRing().getCoordinateSequence(), header);
-        }
-        int i = 0;
-        while (g.getGeometryN(i).isEmpty()) {
-            i++;
-        }
-        return setDimensions(g.getGeometryN(i), header);
+        DimensionFilter filter = new DimensionFilter();
+        g.apply(filter);
+        return header.setHasZ(encodeZ && filter.hasZ).setHasM(encodeM && filter.hasM);
     }
 
-    private TWKBHeader setDimensions(CoordinateSequence seq, TWKBHeader header) {
-        return header.setHasZ(encodeZ && seq.hasZ()).setHasM(encodeM && seq.hasM());
+    /**
+     * Finds if a geometry has Z and M values other than NaN.
+     * {@link CoordinateSequence#hasZ()} is not sufficient, since it can be true
+     * for 2D geometries, which then have only NaN as Z values.
+     */
+    private static class DimensionFilter implements GeometryComponentFilter {
+
+        private boolean hasZ = false;
+
+        private boolean hasM = false;
+
+        @Override
+        public void filter(Geometry geom) {
+            if (geom instanceof Point) {
+                check(((Point) geom).getCoordinateSequence());
+            } else if (geom instanceof LineString) {
+                check(((LineString) geom).getCoordinateSequence());
+            }
+        }
+
+        private void check(CoordinateSequence seq) {
+            if (seq.hasZ()) {
+                for (int i = 0; i < seq.size() && !hasZ; i++) {
+                    hasZ = !Double.isNaN(seq.getZ(i));
+                }
+            }
+            if (seq.hasM()) {
+                for (int i = 0; i < seq.size() && !hasM; i++) {
+                    hasM = !Double.isNaN(seq.getM(i));
+                }
+            }
+        }
     }
 }

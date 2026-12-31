@@ -24,9 +24,12 @@ import java.util.List;
 import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
+import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.io.ParseException;
 import org.locationtech.jts.io.WKBReader;
+import org.locationtech.jts.io.WKTReader;
 import org.locationtech.jts.io.twkb.TWKBTestSupport.TWKBTestData;
 
 public class TWKBWriterTest {
@@ -199,12 +202,66 @@ public class TWKBWriterTest {
         checkEncodedAs("POINT (1 2)", "POINT (1 2)");
     }
 
+    public @Test void testNaNZNotWritten() throws ParseException {
+        // by default WKTReader creates Coordinates with Z = NaN for 2D input
+        checkDefaultSyntax("POINT (1.5 2)", "POINT (1.5 2)");
+        checkDefaultSyntax("LINESTRING (1 2, 3 4)", "LINESTRING (1 2, 3 4)");
+        checkDefaultSyntax("POLYGON ((0 0, 0 9, 9 9, 0 0), (1 2, 1 3, 2 3, 1 2))",
+                "POLYGON ((0 0, 0 9, 9 9, 0 0), (1 2, 1 3, 2 3, 1 2))");
+        checkDefaultSyntax("MULTIPOINT ((1 2), (3 4))", "MULTIPOINT ((1 2), (3 4))");
+        checkDefaultSyntax("MULTILINESTRING ((1 2, 3 4), (5 6, 7 8))",
+                "MULTILINESTRING ((1 2, 3 4), (5 6, 7 8))");
+        checkDefaultSyntax("GEOMETRYCOLLECTION (POINT (1 2), LINESTRING (1 2, 3 4))",
+                "GEOMETRYCOLLECTION (POINT (1 2), LINESTRING (1 2, 3 4))");
+    }
+
+    public @Test void testCollectionElementWithoutZ() throws ParseException {
+        // each element of a collection has its own dimensions
+        checkZ("GEOMETRYCOLLECTION (POINT (1 2), POINT (3 4 5))", Double.NaN, 5);
+    }
+
+    public @Test void testZPresentInSomePoints() throws ParseException {
+        // points without Z are written with Z = 0
+        checkZ("LINESTRING (1 2, 3 4 5)", 0, 5);
+        checkZ("MULTILINESTRING ((1 2, 3 4), (5 6 7, 8 9 10))", 0, 0, 7, 10);
+    }
+
+    public @Test void testNaNMNotWritten() {
+        checkEncodedAs("POINT M (1 2 NaN)", "POINT (1 2)");
+        checkEncodedAs("POINT ZM (1 2 NaN 4)", "POINT M (1 2 4)");
+        checkEncodedAs("POINT ZM (1 2 3 NaN)", "POINT Z (1 2 3)");
+    }
+
+    public @Test void testZPresentAfterXYElement() {
+        LineString lineXY = (LineString) testSupport.parseWKT("LINESTRING (1 2, 3 4)");
+        LineString lineXYZ = (LineString) testSupport.parseWKT("LINESTRING Z (5 6 7, 8 9 10)");
+        checkEncodedAs(lineXY.getFactory().createMultiLineString(new LineString[] { lineXY, lineXYZ }),
+                testSupport.parseWKT("MULTILINESTRING Z ((1 2 0, 3 4 0), (5 6 7, 8 9 10))"));
+    }
+
+    private void checkZ(String inputWKT, double... expectedZ) throws ParseException {
+        Geometry actual = reader.read(writer.write(new WKTReader().read(inputWKT)));
+        Coordinate[] pts = actual.getCoordinates();
+        assertEquals(expectedZ.length, pts.length);
+        for (int i = 0; i < pts.length; i++) {
+            assertEquals(expectedZ[i], pts[i].getZ(), 0.0);
+        }
+    }
+
+    private void checkDefaultSyntax(String inputWKT, String expectedWKT) throws ParseException {
+        checkEncodedAs(new WKTReader().read(inputWKT), testSupport.parseWKT(expectedWKT));
+    }
+
     private void checkEncodedAs(String inputWKT, String expectedWKT) {
+        checkEncodedAs(testSupport.parseWKT(inputWKT), testSupport.parseWKT(expectedWKT));
+    }
+
+    private void checkEncodedAs(Geometry input, Geometry expectedGeom) {
         for (boolean includeBbox : new boolean[] { false, true }) {
             byte[] expected = new TWKBWriter().setIncludeBbox(includeBbox)
-                    .write(testSupport.parseWKT(expectedWKT));
+                    .write(expectedGeom);
             byte[] actual = writer.setIncludeBbox(includeBbox)
-                    .write(testSupport.parseWKT(inputWKT));
+                    .write(input);
             assertEquals(testSupport.toHexString(expected), testSupport.toHexString(actual));
         }
     }
