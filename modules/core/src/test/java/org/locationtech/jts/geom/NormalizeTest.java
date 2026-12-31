@@ -211,6 +211,37 @@ public class NormalizeTest extends TestCase {
     assertEquals(0, l1.compareTo(l3));
   }
 
+  public void testCompareLineStringNaN() {
+    LineString xNaN = createLine(Double.NaN, 1, 1, 5);
+    LineString yNaN = createLine(1, Double.NaN, 1, 5);
+    LineString line = createLine(1, 0, 3, 3);
+
+    assertEquals(0, xNaN.compareTo(xNaN));
+    assertEquals(0, xNaN.compareTo(xNaN.copy()));
+    assertEquals(0, yNaN.compareTo(yNaN));
+    assertEquals(1, xNaN.compareTo(line));
+    assertEquals(-1, line.compareTo(xNaN));
+  }
+
+  public void testNormalizeLineStringNaN() {
+    LineString expected = createLine(1, 1, Double.NaN, 5);
+
+    LineString line = createLine(1, 1, Double.NaN, 5);
+    line.normalize();
+    assertEquals(0, CoordinateArrays.compare(expected.getCoordinates(), line.getCoordinates()));
+    assertEquals(1.0, line.getCoordinateN(0).getX());
+
+    LineString reversed = createLine(Double.NaN, 5, 1, 1);
+    reversed.normalize();
+    assertEquals(0, CoordinateArrays.compare(expected.getCoordinates(), reversed.getCoordinates()));
+    assertEquals(1.0, reversed.getCoordinateN(0).getX());
+  }
+
+  private LineString createLine(double x0, double y0, double x1, double y1) {
+    return geometryFactory.createLineString(new Coordinate[] { 
+        new Coordinate(x0, y0), new Coordinate(x1, y1) });
+  }
+
   private void assertEqualsExact(Geometry expectedValue, Geometry actualValue) {
     assertTrue("Expected " + expectedValue + " but encountered " + actualValue,
           actualValue.equalsExact(expectedValue));
