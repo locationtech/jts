@@ -293,7 +293,8 @@ public class LineString
         double xi = points.getX(i), yi = points.getY(i);
         double xj = points.getX(j), yj = points.getY(j);
         if (xi != xj || yi != yj) {
-          if (xi > xj || (xi == xj && yi > yj)) {
+          // use only < and >, to match Coordinate.compareTo if ordinates are NaN
+          if (xi > xj || (!(xi < xj) && yi > yj)) {
             CoordinateSequence copy = points.copy();
             CoordinateSequences.reverse(copy);
             points = copy;
@@ -312,10 +313,13 @@ public class LineString
     LineString line = (LineString) o;
     int i = 0, j = 0;
     while (i < points.size() && j < line.points.size()) {
+      // use only < and >, to match Coordinate.compareTo if ordinates are NaN
       double xi = points.getX(i), xj = line.points.getX(j);
-      if (xi != xj) return xi < xj ? -1 : 1;
+      if (xi < xj) return -1;
+      if (xi > xj) return 1;
       double yi = points.getY(i), yj = line.points.getY(j);
-      if (yi != yj) return yi < yj ? -1 : 1;
+      if (yi < yj) return -1;
+      if (yi > yj) return 1;
       i++;
       j++;
     }
