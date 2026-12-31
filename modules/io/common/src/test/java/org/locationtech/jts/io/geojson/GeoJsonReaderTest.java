@@ -54,6 +54,16 @@ public class GeoJsonReaderTest extends GeometryTestCase {
     runParseEx("{\"type\":5}");
   }
 
+  public void testDeeplyNestedType() throws ParseException {
+    String open = String.join("", Collections.nCopies(100000, "["));
+    String close = String.join("", Collections.nCopies(100000, "]"));
+    runParseEx("{\"type\":" + open + close + "}");
+  }
+
+  public void testIntegerOutOfRange() throws ParseException {
+    runParseEx("{\"type\":\"Point\",\"coordinates\":[99999999999999999999,2]}");
+  }
+
   public void testNonObjectCRS() throws ParseException {
     runParseEx("{\"type\":\"Point\",\"coordinates\":[1,2],\"crs\":\"EPSG:4326\"}");
   }
