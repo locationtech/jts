@@ -79,6 +79,7 @@ Distributions for older JTS versions can be obtained at the
 * Add `equals` and `hashCode` consistent with `compareTo` for value-semantics `Comparable` classes (`LinearLocation`, `EdgeIntersection`, `NodeSection`, `OrientedCoordinateArray`) (#1184)
 * Add `DD.hashCode` consistent with `DD.equals` (#1186)
 * Fix `OverlayEdge` to include first point when adding coordinates (#1187)
+* Fix `TestReader` to reject XML test files containing a DOCTYPE (#1252)
 * Make `HalfEdge.compareAngularDirection` more robust (#1224)
 * Improve `Quadrant` computation robustness by using vector endpoints (#1226)
 * Fix NaN handling in `LinearLocation` and `EdgeIntersection` `compareTo` (#1229)
