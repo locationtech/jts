@@ -349,8 +349,6 @@ public class WKBReader
       return factory.createPolygon();
 
     LinearRing shell = readLinearRing(ordinateFlags);
-    // Grow with rings actually read; numRings is untrusted and must not
-    // size an allocation before the ring data has been seen.
     List<LinearRing> holes = new ArrayList<>();
     for (int i = 0; i < numRings - 1; i++) {
       holes.add(readLinearRing(ordinateFlags));
@@ -413,11 +411,7 @@ public class WKBReader
 
   private CoordinateSequence readCoordinateSequence(int size, EnumSet<Ordinate> ordinateFlags) throws IOException, ParseException
   {
-    // Read into a buffer that grows only as coordinates actually arrive.
-    // The claimed size comes from the input and, for a stream, has no
-    // length bound, so it must not size an allocation up front: a short
-    // header claiming a huge coordinate count would otherwise exhaust
-    // memory before any coordinate data is seen.
+    // size is untrusted, so grow the buffer as coordinates are read
     int capacity = Math.min(size, 1024);
     double[] values = new double[capacity * inputDimension];
     for (int i = 0; i < size; i++) {
