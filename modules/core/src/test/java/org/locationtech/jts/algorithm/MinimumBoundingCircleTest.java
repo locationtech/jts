@@ -84,6 +84,38 @@ public class MinimumBoundingCircleTest extends GeometryTestCase {
     doMaxDiameterTest("POLYGON ((0 0, 6 0, 5 5, 0 0))", "LINESTRING (5 5, 0 0)");
   }
   
+  public void testMaxDiameterOneEndpointInsideCircle() {
+    doMaxDiameterTest("MULTIPOINT ((0 5), (-4 -3), (4 -3), (0 -4))",
+        "LINESTRING (0 5, 0 -4)");
+  }
+
+  public void testMaxDiameterBothEndpointsInsideCircle() {
+    doMaxDiameterTest("POLYGON ((0 25, 24 0, 20 -15, -20 -15, -24 0, 0 25))",
+        "LINESTRING (-24 0, 24 0)");
+  }
+
+  public void testMaxDiameterParallelEdges() {
+    doMaxDiameterTest("POLYGON ((0 0, 4 0, 6 3, 2 3, 0 0))",
+        "LINESTRING (0 0, 6 3)");
+  }
+
+  public void testMaxDiameterPreservesEndpointMeasures() {
+    Geometry input = read("MULTIPOINT ZM ((0 0 1 7), (1 1 2 8), (5 0 3 9))");
+    Geometry diameter = new MinimumBoundingCircle(input).getMaximumDiameter();
+    diameter.normalize();
+    Coordinate[] points = diameter.getCoordinates();
+    assertEquals(1, points[0].getZ(), 0);
+    assertEquals(7, points[0].getM(), 0);
+    assertEquals(3, points[1].getZ(), 0);
+    assertEquals(9, points[1].getM(), 0);
+  }
+
+  public void testMaxDiameterDegenerateInputs() {
+    doMaxDiameterTest("POINT EMPTY", "LINESTRING EMPTY");
+    doMaxDiameterTest("MULTIPOINT ((2 3), (2 3))", "POINT (2 3)");
+    doMaxDiameterTest("LINESTRING (1 1, 2 2, 3 3)", "LINESTRING (1 1, 3 3)");
+  }
+
   static final double TOLERANCE = 1.0e-5;
   
   private void doMaxDiameterTest(String wkt, String expectedWKT) {
