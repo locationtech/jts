@@ -683,7 +683,30 @@ public class BufferTest extends GeometryTestCase {
     Geometry buf = BufferOp.bufferOp(geom, 50, bufParamEndCapFlat());
     assertEquals(1, buf.getNumGeometries());
   }
-  
+
+  /**
+   * Tests erosions whose offset curve has a vertex within round-off of another segment,
+   * which fast floating-point noding fails to node.
+   * See https://github.com/locationtech/jts/issues/1183
+   */
+  public void testNegativeBufferVertexNearSegment() {
+    String wkt = "POLYGON ((30.85155797535325 -3.158919895828944, 30.62215097599619 -1.1707259014010947, 26.797656831340078 -1.546905653334483, 30.70601548598808 3.4980632722347007, 31.20500738440007 3.5434261720903364, 31.77477542487662 -3.06588309743762, 30.85155797535325 -3.158919895828944))";
+    checkBufferArea(wkt, -0.5, bufParamRoundMitre(5), 5.399);
+  }
+
+  public void testNegativeBufferVertexNearSegment2() {
+    String wkt = "POLYGON ((30.927930286227443 210.2600703112335, 40.93698996861984 206.03341785608563, 40.4931225377691 205.90659859012828, 40.667410061112946 205.29659225842482, 40.983215486112506 205.38355317255514, 41.10203179201845 205.11031427499316, 40.777664035540155 204.9107033479296, 41.119787453518484 203.71327138500544, 39.42726327242647 203.25167388107124, 30.927930286227443 210.2600703112335))";
+    checkBufferArea(wkt, -0.5, bufParamRoundMitre(5), 7.872);
+  }
+
+  /**
+   * The distance from the curve vertex to the segment is non-zero but rounds to zero.
+   */
+  public void testNegativeBufferVertexNearSegmentZeroDistance() {
+    String wkt = "POLYGON ((162.93508708539375 -4.085239199827408, 161.35911839086958 -4.558029808184653, 160.88498568513907 -3.0566095733713166, 158.009795558066 -4.334471852070456, 157.71836798731948 -3.7962484572839537, 161.3952440604157 -1.4170933511628778, 161.61915363216787 -2.0888220664193993, 162.25933962609955 -1.8327476688467335, 162.93508708539375 -4.085239199827408))";
+    checkBufferArea(wkt, -0.5, bufParamRoundMitre(5), 0.965);
+  }
+
   //--------------------------------
   
   public void testInvalidCoordPoint() {
@@ -752,6 +775,11 @@ public class BufferTest extends GeometryTestCase {
     checkEqual(expected, result, 0.01);
   }
   
+  private void checkBufferArea(String wkt, double dist, BufferParameters param, double areaExpected) {
+    Geometry result = BufferOp.bufferOp(read(wkt), dist, param);
+    assertEquals(areaExpected, result.getArea(), 0.001);
+  }
+
   private void checkBufferPolygonEmpty(String wkt, double dist, boolean isEmptyExpected) {
     Geometry a = read(wkt);
     checkBufferPolygonEmpty(a, dist, isEmptyExpected);

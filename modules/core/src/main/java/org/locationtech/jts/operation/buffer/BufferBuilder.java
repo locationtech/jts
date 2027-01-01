@@ -20,7 +20,9 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 
+import org.locationtech.jts.algorithm.Distance;
 import org.locationtech.jts.algorithm.LineIntersector;
+import org.locationtech.jts.algorithm.Orientation;
 import org.locationtech.jts.algorithm.RobustLineIntersector;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
@@ -75,6 +77,7 @@ class BufferBuilder
 
   private PrecisionModel workingPrecisionModel;
   private Noder workingNoder;
+  private NearVertexIntersectionAdder intersectionAdder = null;
   private GeometryFactory geomFact;
   private PlanarGraph graph;
   private EdgeList edgeList     = new EdgeList();
@@ -156,8 +159,8 @@ class BufferBuilder
 //System.out.println(wktWriter.writeFormatted(convertSegStrings(bufferSegStrList.iterator())));
 
     /**
-     * Currently only zero-distance buffers are validated, 
-     * to avoid reducing performance for other buffers.
+     * Zero-distance buffers are always validated. 
+     * Other buffers are validated only if needed, to avoid reducing performance.
      * This fixes some noding failure cases found via GeometryFixer
      * (see JTS-852).
      */
@@ -213,7 +216,7 @@ class BufferBuilder
     return largest;
   }
 
-  private Noder getNoder(PrecisionModel precisionModel)
+  private Noder getNoder(PrecisionModel precisionModel, boolean isNodingValidated)
   {
     if (workingNoder != null) return workingNoder;
 
@@ -221,7 +224,9 @@ class BufferBuilder
     MCIndexNoder noder = new MCIndexNoder();
     LineIntersector li = new RobustLineIntersector();
     li.setPrecisionModel(precisionModel);
-    noder.setSegmentIntersector(new IntersectionAdder(li));
+    intersectionAdder = new NearVertexIntersectionAdder(li);
+    // near vertices don't matter if the noding is always validated
+    noder.setSegmentIntersector(isNodingValidated ? new IntersectionAdder(li) : intersectionAdder);
 //    Noder noder = new IteratedNoder(precisionModel);
     return noder;
 //    Noder noder = new SimpleSnapRounder(precisionModel);
@@ -232,11 +237,18 @@ class BufferBuilder
 
   private void computeNodedEdges(List bufferSegStrList, PrecisionModel precisionModel, boolean isNodingValidated)
   {
-    Noder noder = getNoder(precisionModel);
+    Noder noder = getNoder(precisionModel, isNodingValidated);
     noder.computeNodes(bufferSegStrList);
     Collection nodedSegStrings = noder.getNodedSubstrings();
     
-    if (isNodingValidated) {
+    /**
+     * Fast floating-point noding can fail to node a vertex
+     * which lies within round-off of another segment
+     * (see https://github.com/locationtech/jts/issues/1183).
+     * Validating the noding is expensive, so do it only when that may have happened.
+     */
+    if (isNodingValidated
+        || (intersectionAdder != null && intersectionAdder.hasNearVertex())) {
       FastNodingValidator nv = new FastNodingValidator(nodedSegStrings);
       nv.checkValid();
     }
@@ -378,5 +390,53 @@ class BufferBuilder
   {
     Geometry emptyGeom = geomFact.createPolygon();
     return emptyGeom;
+  }
+
+  /**
+   * An {@link IntersectionAdder} which also records whether
+   * a segment endpoint lies within floating-point round-off of
+   * (but not exactly on) another segment it was tested against.
+   */
+  private static class NearVertexIntersectionAdder extends IntersectionAdder {
+    /**
+     * Heuristic tolerance, as a fraction of the coordinate magnitude. This is well above the
+     * threshold needed to catch nearby points that cause a problem. False postives are OK
+     * because they only trigger an extra validation, but false negatives can produce an
+     * invalid result.
+     */
+    private static final double NEAR_VERTEX_FACTOR = 1.0e-12;
+
+    private boolean hasNearVertex = false;
+
+    NearVertexIntersectionAdder(LineIntersector li) {
+      super(li);
+    }
+
+    boolean hasNearVertex() {
+      return hasNearVertex;
+    }
+
+    public void processIntersections(SegmentString e0, int segIndex0, SegmentString e1, int segIndex1) {
+      super.processIntersections(e0, segIndex0, e1, segIndex1);
+      if (hasNearVertex || (e0 == e1 && segIndex0 == segIndex1)) return;
+      Coordinate p00 = e0.getCoordinate(segIndex0);
+      Coordinate p01 = e0.getCoordinate(segIndex0 + 1);
+      Coordinate p10 = e1.getCoordinate(segIndex1);
+      Coordinate p11 = e1.getCoordinate(segIndex1 + 1);
+      hasNearVertex = isNear(p00, p10, p11) || isNear(p01, p10, p11)
+          || isNear(p10, p00, p01) || isNear(p11, p00, p01);
+    }
+
+    private static boolean isNear(Coordinate p, Coordinate a, Coordinate b) {
+      if (p.equals2D(a) || p.equals2D(b)) return false;
+      double tolerance = NEAR_VERTEX_FACTOR * Math.max(magnitude(p), Math.max(magnitude(a), magnitude(b)));
+      double dist = Distance.pointToSegment(p, a, b);
+      // the distance can round to zero for a point which is not exactly on the segment
+      return dist <= tolerance && (dist > 0 || Orientation.index(a, b, p) != Orientation.COLLINEAR);
+    }
+
+    private static double magnitude(Coordinate p) {
+      return Math.max(Math.abs(p.x), Math.abs(p.y));
+    }
   }
 }
