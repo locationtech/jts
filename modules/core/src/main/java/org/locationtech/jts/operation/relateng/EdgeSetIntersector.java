@@ -49,7 +49,8 @@ class EdgeSetIntersector {
   {
   	List<MonotoneChain> chains = new ArrayList<MonotoneChain>();
     for (SegmentString ss : segStrings) {
-    	chainId = addMonotoneChains(ss, chainId + 1, envelope, chains);
+    	//-- the ids must have no gaps, so that ids based on the number of chains are unique
+    	chainId = addMonotoneChains(ss, chainId, envelope, chains);
     }
     return chains;
   }
