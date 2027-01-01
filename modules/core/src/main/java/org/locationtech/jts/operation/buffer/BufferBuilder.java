@@ -225,7 +225,6 @@ class BufferBuilder
     LineIntersector li = new RobustLineIntersector();
     li.setPrecisionModel(precisionModel);
     intersectionAdder = new NearVertexIntersectionAdder(li);
-    // near vertices don't matter if the noding is always validated
     noder.setSegmentIntersector(isNodingValidated ? new IntersectionAdder(li) : intersectionAdder);
 //    Noder noder = new IteratedNoder(precisionModel);
     return noder;
