@@ -26,8 +26,6 @@ import org.locationtech.jts.util.Assert;
  * The MBC is the smallest circle which <tt>cover</tt>s
  * all the input points 
  * (this is also known as the <b>Smallest Enclosing Circle</b>).
- * This is equivalent to computing the Maximum Diameter 
- * of the input point set.
  * <p>
  * The computed circle can be specified in two equivalent ways,
  * both of which are provide as output by this class:
@@ -50,12 +48,9 @@ import org.locationtech.jts.util.Assert;
  * The Maximum Diameter of the input point set can
  * be computed as well.  The Maximum Diameter is
  * defined by the pair of input points with maximum distance between them.
- * The points of the maximum diameter are two of the extremal points of the Minimum Bounding Circle.
- * They lie on the convex hull of the input.
- * However, that the maximum diameter is not a diameter
- * of the Minimum Bounding Circle in the case where the MBC is 
- * defined by an inscribed triangle.
- * 
+ * Both endpoints lie on the convex hull, but either or both
+ * may lie strictly inside the Minimum Bounding Circle.
+ *
  * @author Martin Davis
  * 
  * @see MinimumDiameter
@@ -70,6 +65,7 @@ public class MinimumBoundingCircle
 	
 	private Geometry input;
 	private Coordinate[] extremalPts = null;
+	private Coordinate[] maximumDiameter;
 	private Coordinate centre = null;
 	private double radius = 0.0;
 	
@@ -110,66 +106,77 @@ public class MinimumBoundingCircle
 	}
 
   /**
-   * Gets a geometry representing the maximum diameter of the 
-   * input. The maximum diameter is the longest line segment
-   * between any two points of the input.
-   * <p>
-   * The points are two of the extremal points of the Minimum Bounding Circle.
-   * They lie on the convex hull of the input.
-   * 
-   * @return a LineString between the two farthest points of the input
-   * @return a empty LineString if the input is empty
-   * @return a Point if the input is a point
+   * Gets a longest line segment between two points of the input.
+   * The points defining the minimum bounding circle do not necessarily
+   * include the endpoints of this segment.
+   *
+   * @return a LineString joining a farthest pair, an empty LineString for
+   * an empty input, or a Point for a single unique input point
    */
   public Geometry getMaximumDiameter() {
-    compute();
-    switch (extremalPts.length) {
-    case 0:
-      return input.getFactory().createLineString();
-    case 1:
-      return input.getFactory().createPoint(centre);
-    case 2:
-      return input.getFactory().createLineString(
-          new Coordinate[] { extremalPts[0], extremalPts[1] });
-    default: // case 3
-      Coordinate[] maxDiameter = farthestPoints(extremalPts);
-      return input.getFactory().createLineString(maxDiameter);
+    if (maximumDiameter == null) {
+      Coordinate[] hull = input.convexHull().getCoordinates();
+      maximumDiameter = CoordinateArrays.copyDeep(hull.length <= 2 ? hull : farthestPoints(hull));
     }
+    if (maximumDiameter.length == 1)
+      return input.getFactory().createPoint(maximumDiameter[0].copy());
+    return input.getFactory().createLineString(CoordinateArrays.copyDeep(maximumDiameter));
   }
 
   /**
-   * Gets a geometry representing a line between the two farthest points
-   * in the input.
-   * <p>
-   * The points are two of the extremal points of the Minimum Bounding Circle.
-   * They lie on the convex hull of the input.
-   * 
-   * @return a LineString between the two farthest points of the input
-   * @return a empty LineString if the input is empty
-   * @return a Point if the input is a point
-   * 
-   * @deprecated use #getMaximumDiameter()
+   * @return the maximum diameter of the input
+   * @deprecated use {@link #getMaximumDiameter()}
    */
+  @Deprecated
   public Geometry getFarthestPoints() {
     return getMaximumDiameter();
   }
 
   /**
-   * Finds the farthest pair out of 3 extremal points
-   * @param pts the array of extremal points
-   * @return the pair of farthest points
+   * Finds a farthest pair on a closed clockwise convex hull using rotating
+   * calipers. The opposite vertex advances monotonically, so the scan
+   * takes linear time in the number of hull vertices.
    */
-  private static Coordinate[] farthestPoints(Coordinate[] pts) {
-    double dist01 = pts[0].distance(pts[1]);
-    double dist12 = pts[1].distance(pts[2]);
-    double dist20 = pts[2].distance(pts[0]);
-    if (dist01 >= dist12 && dist01 >= dist20) {
-      return new Coordinate[] { pts[0], pts[1] };
+  private static Coordinate[] farthestPoints(Coordinate[] ring) {
+    int n = ring.length - 1;
+    FarthestPair diameter = new FarthestPair();
+    int j = 1;
+    for (int i = 0; i < n; i++) {
+      Coordinate a = ring[i];
+      Coordinate b = ring[i + 1];
+      while (j < i + n - 1) {
+        Coordinate p = ring[j % n];
+        Coordinate q = ring[(j % n) + 1];
+        // On a clockwise hull, a negative determinant means q is farther
+        // from the line through a and b than p is.
+        int sign = CGAlgorithmsDD.signOfDet2x2(b.x - a.x, b.y - a.y, q.x - p.x, q.y - p.y);
+        if (sign > 0) break;
+        if (sign == 0) {
+          // Parallel edges have two opposite vertices. Check both.
+          diameter.consider(a, p);
+          diameter.consider(b, p);
+        }
+        j++;
+      }
+      diameter.consider(a, ring[j % n]);
+      diameter.consider(b, ring[j % n]);
     }
-    if (dist12 >= dist01 && dist12 >= dist20) {
-      return new Coordinate[] { pts[1], pts[2] };
+    return diameter.points;
+  }
+
+  // Keep the hull coordinates until the final copy to preserve their Z and M ordinates.
+  private static class FarthestPair {
+    private final Coordinate[] points = new Coordinate[2];
+    private double distance = -1;
+
+    void consider(Coordinate a, Coordinate b) {
+      double length = a.distance(b);
+      if (length > distance) {
+        distance = length;
+        points[0] = a;
+        points[1] = b;
+      }
     }
-    return new Coordinate[] { pts[2], pts[0] };
   }
 
   /**
@@ -203,7 +210,6 @@ public class MinimumBoundingCircle
    * <li>0 or 1 points indicate an empty or trivial input point arrangement.
    * <li>2 points define the diameter of the Minimum Bounding Circle.
    * <li>3 points define an inscribed triangle of which the Minimum Bounding Circle is the circumcircle.
-   * The longest chords of the circle are the line segments [0-1] and [1-2]
    * </ul>
    * 
    * @return the points defining the Minimum Bounding Circle
