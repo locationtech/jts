@@ -24,6 +24,9 @@ import org.locationtech.jts.geom.LinearRing;
 import org.locationtech.jts.geom.Location;
 import org.locationtech.jts.geom.MultiPolygon;
 import org.locationtech.jts.geom.Polygon;
+import org.locationtech.jts.index.chain.MonotoneChain;
+import org.locationtech.jts.index.chain.MonotoneChainBuilder;
+import org.locationtech.jts.index.chain.MonotoneChainOverlapAction;
 import org.locationtech.jts.noding.BasicSegmentString;
 import org.locationtech.jts.noding.MCIndexNoder;
 import org.locationtech.jts.noding.SegmentString;
@@ -41,6 +44,17 @@ import org.locationtech.jts.noding.SegmentString;
  *
  */
 class PolygonTopologyAnalyzer {
+
+  /**
+   * Inputs with up to this number of monotone chains are checked without an index.
+   * Most polygons are this small, and comparing all pairs of chains
+   * is faster than building and querying an index.
+   * <p>
+   * The index becomes faster somewhere above 250 chains, depending on the shape.
+   * The limit is lower, because polygons with a touch
+   * or an invalid intersection are checked twice.
+   */
+  private static final int MAX_CHAINS_UNINDEXED = 128;
   
   /**
    * Tests whether a ring is nested inside another ring.
@@ -316,6 +330,21 @@ class PolygonTopologyAnalyzer {
     if (geom.isEmpty()) 
       return;
     List<SegmentString> segStrings = createSegmentStrings(geom, isInvertedRingValid);
+    /**
+     * Optimization: check small inputs without an index first.
+     * If there is no touch and no invalid intersection, there is nothing to report.
+     * Otherwise, check again using the index.
+     * The error reported depends on the order in which chains are compared,
+     * so this keeps it the same for all input sizes.
+     */
+    List<MonotoneChain> chains = createChains(segStrings);
+    if (chains.size() <= MAX_CHAINS_UNINDEXED) {
+      intFinder = analyzeAllChains(chains);
+      if (! intFinder.hasIntersection())
+        return;
+      //-- use new rings, since touches already recorded can change the error location
+      segStrings = createSegmentStrings(geom, isInvertedRingValid);
+    }
     polyRings = getPolygonRings(segStrings);
     intFinder = analyzeIntersections(segStrings);
     
@@ -325,6 +354,39 @@ class PolygonTopologyAnalyzer {
     }
   }
   
+  private static List<MonotoneChain> createChains(List<SegmentString> segStrings) {
+    List<MonotoneChain> chains = new ArrayList<MonotoneChain>();
+    for (SegmentString ss : segStrings) {
+      chains.addAll(MonotoneChainBuilder.getChains(ss.getCoordinates(), ss));
+    }
+    return chains;
+  }
+
+  /**
+   * Compares all pairs of chains,
+   * stopping at the first touch or invalid intersection.
+   *
+   * @param chains the chains to analyze
+   * @return the analyzer containing the result
+   */
+  private PolygonIntersectionAnalyzer analyzeAllChains(List<MonotoneChain> chains) {
+    PolygonIntersectionAnalyzer segInt = new PolygonIntersectionAnalyzer(isInvertedRingValid);
+    MonotoneChainOverlapAction overlapAction = new MCIndexNoder.SegmentOverlapAction(segInt);
+    for (int i = 0; i < chains.size(); i++) {
+      MonotoneChain chain = chains.get(i);
+      for (int j = i + 1; j < chains.size(); j++) {
+        MonotoneChain testChain = chains.get(j);
+        //-- most chains do not interact, and this is faster than computing overlaps
+        if (! chain.getEnvelope().intersects(testChain.getEnvelope()))
+          continue;
+        chain.computeOverlaps(testChain, overlapAction);
+        if (segInt.hasIntersection())
+          return segInt;
+      }
+    }
+    return segInt;
+  }
+
   private PolygonIntersectionAnalyzer analyzeIntersections(List<SegmentString> segStrings)
   {
     PolygonIntersectionAnalyzer segInt = new PolygonIntersectionAnalyzer(isInvertedRingValid);

@@ -165,6 +165,28 @@ public class IsValidTest extends GeometryTestCase {
   }
 
   /**
+   * The bottom edge is crossed twice.
+   * The crossing reported must be the one found using the index.
+   */
+  public void testInvalidPolygonTwoCrossingsLocation() {
+    Geometry geom = read("POLYGON ((0 0, 100 0, 100 50, 95 10, 90 50, 85 -10, 80 50, 75 10, 70 50, 65 10, 60 50, 55 10, 50 50, 45 10, 40 50, 35 10, 30 50, 25 -10, 20 50, 15 10, 10 50, 0 50, 0 0))");
+    TopologyValidationError err = new IsValidOp(geom).getValidationError();
+    assertEquals( TopologyValidationError.SELF_INTERSECTION, err.getErrorType() );
+    checkEqualXY( new Coordinate(24.1667, 0), err.getCoordinate(), 0.0001);
+  }
+
+  /**
+   * A hole touches the shell at (0 2) and (0 8).
+   * The touch reported must be the one found using the index.
+   */
+  public void testInvalidPolygonTwoTouchesLocation() {
+    Geometry geom = read("POLYGON ((0 0, 0 10, 10 10, 10 0, 0 0), (5 5, 5 3, 3 2, 0 2, 1 5, 0 8, 3 7, 5 7, 5 5), (9 5, 8 3, 7 4, 4 3, 4 7, 6 9, 10 8, 9 5))");
+    TopologyValidationError err = new IsValidOp(geom).getValidationError();
+    assertEquals( TopologyValidationError.DISCONNECTED_INTERIOR, err.getErrorType() );
+    checkEqualXY( new Coordinate(0, 2), err.getCoordinate());
+  }
+
+  /**
    * Tests that repeated points at nodes are handled correctly.
    * 
    * See https://github.com/locationtech/jts/issues/843
