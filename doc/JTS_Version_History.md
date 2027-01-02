@@ -100,6 +100,7 @@ Distributions for older JTS versions can be obtained at the
 * Fix HPRtree node bounds to cover only their own items (#1292)
 * Fix hashCode of `Coordinate`, `LineSegment` and `EdgeKey` for negative zero (#1301)
 * Fix `GeometryFactory.createMultiPointFromCoords` to keep Z and M for coordinates with mixed dimensions (#1317, #1318)
+* Fix `BufferOp` losing area when a buffer curve vertex lies within round-off of another segment (#1183)
 
 ### Performance Improvements
 
