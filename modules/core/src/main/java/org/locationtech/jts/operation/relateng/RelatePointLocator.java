@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.locationtech.jts.algorithm.BoundaryNodeRule;
+import org.locationtech.jts.algorithm.LineIntersector;
 import org.locationtech.jts.algorithm.PointLocation;
 import org.locationtech.jts.algorithm.locate.IndexedPointInAreaLocator;
 import org.locationtech.jts.algorithm.locate.PointOnGeometryLocator;
@@ -93,6 +94,10 @@ class RelatePointLocator {
           ? new IndexedPointInAreaLocator[polygons.size()]
               : new SimplePointInAreaLocator[polygons.size()];
     }
+  }
+
+  boolean isCrossingOnBoundary(LineIntersector li) {
+    return lineBoundary.isCrossingOnBoundary(li);
   }
 
   public boolean hasBoundary() {

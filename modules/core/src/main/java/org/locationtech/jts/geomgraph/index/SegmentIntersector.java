@@ -15,6 +15,7 @@ import java.util.Collection;
 import java.util.Iterator;
 
 import org.locationtech.jts.algorithm.LineIntersector;
+import org.locationtech.jts.algorithm.PointLocation;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geomgraph.Edge;
 import org.locationtech.jts.geomgraph.Node;
@@ -183,11 +184,37 @@ public class SegmentIntersector
         if (li.isProper()) {
           properIntersectionPoint = li.getIntersection(0).copy();
           hasProper = true;
-          if (! isBoundaryPt)
+          if (! isBoundaryPt || (! hasProperInterior
+              && ! e0.getLabel().isArea() && ! e1.getLabel().isArea()
+              && isCrossingAtSharedBoundary()))
             hasProperInterior = true;
         }
       }
     }
+  }
+
+  /**
+   * A proper crossing can round to a shared line boundary node (JTS #1237).
+   * Keep the node, but also record the crossing if no boundary point actually
+   * lies on both segments. A single snapped endpoint retains its node topology.
+   */
+  private boolean isCrossingAtSharedBoundary() {
+    // Only a snap to a segment endpoint proves the two events are distinct.
+    if (li.isInteriorIntersection(0) && li.isInteriorIntersection(1))
+      return false;
+    if (! isBoundaryPointInternal(li, bdyNodes[0])
+        || ! isBoundaryPointInternal(li, bdyNodes[1]))
+      return false;
+    for (Collection<?> nodes : bdyNodes) {
+      for (Object obj : nodes) {
+        Coordinate p = ((Node) obj).getCoordinate();
+        if (li.isIntersection(p)) continue;
+        if (PointLocation.isOnSegment(p, li.getEndpoint(0, 0), li.getEndpoint(0, 1))
+            && PointLocation.isOnSegment(p, li.getEndpoint(1, 0), li.getEndpoint(1, 1)))
+          return false;
+      }
+    }
+    return true;
   }
 
   private boolean isBoundaryPoint(LineIntersector li, Collection[] bdyNodes)

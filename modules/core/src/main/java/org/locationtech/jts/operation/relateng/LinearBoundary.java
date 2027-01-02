@@ -17,6 +17,8 @@ import java.util.Map;
 import java.util.Set;
 
 import org.locationtech.jts.algorithm.BoundaryNodeRule;
+import org.locationtech.jts.algorithm.LineIntersector;
+import org.locationtech.jts.algorithm.PointLocation;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.LineString;
 
@@ -53,6 +55,21 @@ class LinearBoundary {
     return hasBoundary;
   }
   
+  /**
+   * Tests the other endpoints against both segments, since a proper crossing
+   * may coincide with a boundary point of another component.
+   */
+  boolean isCrossingOnBoundary(LineIntersector li) {
+    for (Coordinate p : vertexDegree.keySet()) {
+      if (li.isIntersection(p)) continue;
+      if (PointLocation.isOnSegment(p, li.getEndpoint(0, 0), li.getEndpoint(0, 1))
+          && PointLocation.isOnSegment(p, li.getEndpoint(1, 0), li.getEndpoint(1, 1))
+          && isBoundary(p))
+        return true;
+    }
+    return false;
+  }
+
   public boolean isBoundary(Coordinate pt) {
     if (! vertexDegree.containsKey(pt))
       return false;
