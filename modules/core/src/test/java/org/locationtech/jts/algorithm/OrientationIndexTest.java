@@ -11,6 +11,8 @@
  */
 package org.locationtech.jts.algorithm;
 
+import java.util.Random;
+
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.io.ParseException;
@@ -97,5 +99,35 @@ public class OrientationIndexTest
     return geom.getCoordinates();
   }
   
+
+
+  public void testOrientationUnderflow() {
+    double u = Double.MIN_VALUE;
+    Coordinate a = new Coordinate(0, 0);
+    Coordinate b = new Coordinate(4 * u, 4 * u);
+    assertTrue(PointLocation.isOnSegment(new Coordinate(2 * u, 2 * u), a, b));
+    assertFalse(PointLocation.isOnSegment(new Coordinate(2 * u, 3 * u), a, b));
+    assertFalse(PointLocation.isOnSegment(new Coordinate(5 * u, 5 * u), a, b));
+
+    double normal = Double.MIN_NORMAL;
+    assertEquals(-1, CGAlgorithmsDD.orientationIndex(normal, Math.nextUp(normal),
+        normal, Math.nextDown(normal), 0, 0));
+
+    // Two products can round to the same non-zero subnormal value.
+    double x = Math.scalb(1.0, -530);
+    assertEquals(1, CGAlgorithmsDD.orientationIndex(x, x, x, Math.nextUp(x), 0, 0));
+
+    // Integer multiples of MIN_VALUE give an exact integer determinant oracle.
+    Random random = new Random(1271);
+    for (int i = 0; i < 256; i++) {
+      int ax = random.nextInt(201) - 100;
+      int ay = random.nextInt(201) - 100;
+      int bx = random.nextInt(201) - 100;
+      int by = random.nextInt(201) - 100;
+      int sign = Integer.signum(ax * by - ay * bx);
+      assertEquals("seed 1271, case " + i, sign,
+          CGAlgorithmsDD.orientationIndex(ax * u, ay * u, bx * u, by * u, 0, 0));
+    }
+  }
 
 }

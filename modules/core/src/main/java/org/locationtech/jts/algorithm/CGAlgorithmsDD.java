@@ -11,6 +11,8 @@
  */
 package org.locationtech.jts.algorithm;
 
+import java.math.BigInteger;
+
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.math.DD;
 
@@ -163,15 +165,40 @@ public class CGAlgorithmsDD
       }
     }
     else {
+      // A product can round to zero even when neither factor is zero.
+      if (detleft == 0 && detright == 0 && ((pax != pcx && pby != pcy) || (pay != pcy && pbx != pcx)))
+        return orientationIndexExact(pax, pay, pbx, pby, pcx, pcy);
       return signum(det);
     }
 
     double errbound = DP_SAFE_EPSILON * detsum;
+    if (errbound < Double.MIN_NORMAL && Math.abs(det) <= errbound)
+      return orientationIndexExact(pax, pay, pbx, pby, pcx, pcy);
     if ((det >= errbound) || (-det >= errbound)) {
       return signum(det);
     }
 
     return 2;
+  }
+
+  /**
+   * DD extends precision but not the exponent range of a double.
+   * Compute the determinant in integer units of Double.MIN_VALUE.
+   */
+  private static int orientationIndexExact(double ax, double ay, double bx, double by,
+      double cx, double cy) {
+    BigInteger x = toInteger(cx);
+    BigInteger y = toInteger(cy);
+    BigInteger left = toInteger(ax).subtract(x).multiply(toInteger(by).subtract(y));
+    BigInteger right = toInteger(ay).subtract(y).multiply(toInteger(bx).subtract(x));
+    return left.compareTo(right);
+  }
+
+  private static BigInteger toInteger(double value) {
+    // Subnormal values have the same spacing as the smallest normal binade.
+    int exponent = Math.max(Math.getExponent(value), Double.MIN_EXPONENT);
+    long significand = (long) Math.scalb(value, 52 - exponent);
+    return BigInteger.valueOf(significand).shiftLeft(exponent - Double.MIN_EXPONENT);
   }
 
   private static int signum(double x)

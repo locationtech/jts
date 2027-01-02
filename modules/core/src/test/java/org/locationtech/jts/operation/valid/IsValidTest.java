@@ -248,4 +248,53 @@ public class IsValidTest extends GeometryTestCase {
     }
     return geometryFactory.createPolygon(poly.getExteriorRing(), GeometryFactory.toLinearRingArray(holes));
   }
+
+  public void testSubnormalDisjointShells() throws Exception {
+    Geometry g = reader.read("MULTIPOLYGON (((0 0, 5 0, "
+        + "2.2455807890805194E-43 4.283026301641891E-81, "
+        + "5.31154656E-315 9.72716E-319, 0 0)), "
+        + "((0 2.076815E-317, 2.0780796E-317 2.0780796E-317, "
+        + "0 5.31664595E-315, 0 2.076815E-317)))");
+    // The shells are separated by 2y = x. Only the origin lies on the line.
+    assertTrue(g.isValid());
+    assertTrue(IsValidOp.isValid(g));
+    IsValidOp op = new IsValidOp(g);
+    assertTrue(op.isValid());
+    assertNull(op.getValidationError());
+    assertTrue(g.reverse().isValid());
+    Coordinate[] triangle = g.getGeometryN(1).getCoordinates();
+    Polygon rotated = geometryFactory.createPolygon(new Coordinate[] {
+        triangle[1], triangle[2], triangle[0], triangle[1] });
+    assertTrue(geometryFactory.createMultiPolygon(new Polygon[] {
+        (Polygon) g.getGeometryN(0), rotated }).isValid());
+    assertTrue(geometryFactory.createMultiPolygon(new Polygon[] {
+        (Polygon) g.getGeometryN(1), (Polygon) g.getGeometryN(0) }).isValid());
+  }
+
+  public void testTinyPolygonTopology() {
+    for (double unit : new double[] { Double.MIN_VALUE, -Double.MIN_VALUE,
+        Double.MIN_NORMAL, 1, 1e100 }) {
+      LinearRing outer = square(0, 4, unit);
+      LinearRing inner = square(1, 3, unit);
+      Polygon shell = geometryFactory.createPolygon(outer);
+      assertTrue(geometryFactory.createPolygon(outer, new LinearRing[] { inner }).isValid());
+      Geometry nested = geometryFactory.createMultiPolygon(new Polygon[] {
+          shell, geometryFactory.createPolygon(inner) });
+      assertEquals(TopologyValidationError.NESTED_SHELLS,
+          new IsValidOp(nested).getValidationError().getErrorType());
+      assertFalse(geometryFactory.createMultiPolygon(new Polygon[] {
+          shell, geometryFactory.createPolygon(square(2, 6, unit)) }).isValid());
+      assertTrue(geometryFactory.createMultiPolygon(new Polygon[] {
+          shell, geometryFactory.createPolygon(square(4, 6, unit)) }).isValid());
+    }
+  }
+
+  private LinearRing square(int start, int end, double unit) {
+    double lo = start * unit;
+    double hi = end * unit;
+    return geometryFactory.createLinearRing(new Coordinate[] {
+        new Coordinate(lo, hi), new Coordinate(lo, lo), new Coordinate(hi, lo),
+        new Coordinate(hi, hi), new Coordinate(lo, hi) });
+  }
+
 }
