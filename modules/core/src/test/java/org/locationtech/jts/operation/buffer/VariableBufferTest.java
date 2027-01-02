@@ -11,7 +11,12 @@
  */
 package org.locationtech.jts.operation.buffer;
 
+import java.util.Random;
+
+import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Polygonal;
 
 import test.jts.GeometryTestCase;
 
@@ -28,6 +33,73 @@ public class VariableBufferTest extends GeometryTestCase {
     junit.textui.TestRunner.run(VariableBufferTest.class);
   }
   
+  public void testTinyDistanceA() {
+    Geometry line = read("LINESTRING (4219.585522234535 -52617.03579331989, "
+        + "4216.633149233198 -52616.50180667207, 4156.106200283351 -52606.53637305188)");
+    checkTaper(line, 0.34285714285868885, 1.2878587085651816E-14);
+  }
+
+  public void testTinyDistanceB() {
+    Geometry line = read("LINESTRING (4008 -52785, 4110.8 -52709.3, 4105.4 -52758.7)");
+    checkTaper(line, 0.35, 8e-12);
+    Geometry result = VariableBuffer.buffer(line, new double[] { 0.35, 8e-12, 0 });
+    assertTrue(result.covers(line.getFactory().createPoint(line.getCoordinates()[2])));
+    checkTaper(line, 0.35, 1e-9);
+  }
+
+  public void testTaperAtCoordinatePrecision() {
+    Random random = new Random(1291);
+    for (double x : new double[] { -1e6, 100, 50000 }) {
+      for (double ulps : new double[] { 0.125, 0.5, 1, 2, 10, 30, 40, 100 }) {
+        Coordinate p = new Coordinate(x, -x);
+        Coordinate start = new Coordinate(x - 20, -x);
+        Coordinate end = new Coordinate(x + 20 * random.nextDouble() - 10,
+            -x + 10 * random.nextDouble());
+        Geometry line = new GeometryFactory().createLineString(new Coordinate[] { start, p, end });
+        checkTaper(line, 0.35, ulps * Math.ulp(x));
+      }
+    }
+  }
+
+  public void testFlatCapWidth() {
+    // The radius moves X but cannot change Y. A vertical segment
+    // still has a representable triangular buffer.
+    Geometry line = read("LINESTRING (1 50000, 1 50010)");
+    double radius = Math.ulp(50000.0) / 4;
+    Geometry result = VariableBuffer.buffer(line, new double[] { radius, 0 });
+    checkPolygonal(result);
+    assertEquals(10 * radius, result.getArea(), 0.0);
+  }
+
+  public void testStraightTaper() {
+    Geometry line = read("LINESTRING (100 100, 120 100, 140 100)");
+    checkTaper(line, 1, Math.ulp(120.0));
+    checkTaper(line, 1, 0.5);
+  }
+
+  private void checkTaper(Geometry line, double width, double radius) {
+    Geometry zero = VariableBuffer.buffer(line, new double[] { width, 0, 0 });
+    checkPolygonal(zero);
+    Geometry result = VariableBuffer.buffer(line, new double[] { width, radius, 0 });
+    Geometry reverse = VariableBuffer.buffer(line.reverse(), new double[] { 0, radius, width });
+    checkPolygonal(result);
+    checkPolygonal(reverse);
+    assertEquals(result.getArea(), reverse.getArea(), 0.0);
+    // Moving the middle circle by at most its radius changes area
+    // within a strip around the boundary, allowing for coordinate rounding.
+    Coordinate p = line.getCoordinates()[1];
+    double grid = Math.max(Math.ulp(p.x), Math.ulp(p.y));
+    double tolerance = (zero.getLength() + 2 * line.getLength()) * (radius + grid);
+    assertEquals(zero.getArea(), result.getArea(), tolerance);
+  }
+
+  private void checkPolygonal(Geometry result) {
+    assertTrue(result instanceof Polygonal);
+    assertTrue(result.isValid());
+    assertTrue(result.getArea() > 0 && Double.isFinite(result.getArea()));
+  }
+
+
   public void testZeroWidth() {
     checkBuffer("LINESTRING( 0 0, 6 6, 10 10)",
         0, 0,

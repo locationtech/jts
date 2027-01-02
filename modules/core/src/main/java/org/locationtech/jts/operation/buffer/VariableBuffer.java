@@ -230,13 +230,30 @@ public class VariableBuffer {
    * @return a buffer polygon
    */
   public Geometry getResult() {
-    List<Geometry> parts = new ArrayList<Geometry>();
-
     Coordinate[] pts = line.getCoordinates();
+    Geometry result = bufferSegments(pts, distance);
+    // A cap rounded to a line can still contribute area. Only collapse
+    // shared flat caps if the union retraces an edge at the join.
+    double[] widths = null;
+    for (int i = 1; i < pts.length - 1; i++) {
+      if (distance[i] == 0 || !isFlat(pts[i], distance[i]))
+        continue;
+      if (widths == null) {
+        if (result.isValid())
+          return result;
+        widths = distance.clone();
+      }
+      widths[i] = 0;
+    }
+    return widths == null ? result : bufferSegments(pts, widths);
+  }
+
+  private Geometry bufferSegments(Coordinate[] pts, double[] widths) {
+    List<Geometry> parts = new ArrayList<Geometry>();
     // construct segment buffers
     for (int i = 1; i < pts.length; i++) {
-      double dist0 = distance[i - 1];
-      double dist1 = distance[i];
+      double dist0 = widths[i - 1];
+      double dist1 = widths[i];
       if (dist0 > 0 || dist1 > 0) {
         Polygon poly = segmentBuffer(pts[i - 1], pts[i], dist0, dist1);
         if (poly != null)
@@ -253,6 +270,11 @@ public class VariableBuffer {
       return geomFactory.createPolygon();
     }
     return buffer;
+  }
+
+  private static boolean isFlat(Coordinate p, double r) {
+    return (p.y + r == p.y && p.y - r == p.y)
+        || (p.x + r == p.x && p.x - r == p.x);
   }
 
   /**
@@ -291,30 +313,28 @@ public class VariableBuffer {
       double dist0, double dist1) {
     //-- Assert: dist0 <= dist1
     
-    //-- forward tangent line
-    LineSegment tangent = outerTangent(p0, dist0, p1, dist1);
+    //-- Construct both tangents before rounding either offset to world coordinates.
+    double angle = Angle.angle(p0, p1);
+    double alpha = Math.asin((dist1 - dist0) / p0.distance(p1));
     
-    //-- if tangent is null then compute a buffer for largest circle
-    if (tangent == null) {
-      Coordinate center = p0;
-      double dist = dist0;
-      if (dist1 > dist0) {
-        center = p1;
-        dist = dist1;
-      }
-      return circle(center, dist);
-    }
+    //-- If one circle contains the other, only the larger circle contributes.
+    if (Double.isNaN(alpha))
+      return circle(p1, dist1);
     
-    //-- reverse tangent line on other side of segment
-    LineSegment tangentReflect = reflect(tangent, p0, p1, dist0);
+    double offset = Math.PI / 2 + alpha;
+    LineSegment left = outerTangent(p0, dist0, p1, dist1, angle + offset);
+    LineSegment right = outerTangent(p0, dist0, p1, dist1, angle - offset);
     
     CoordinateList coords = new CoordinateList();
     //-- end cap
-    addCap(p1, dist1, tangent.p1, tangentReflect.p1, coords);
+    addCap(p1, dist1, left.p1, right.p1, angle, offset, coords);
     //-- start cap
-    addCap(p0, dist0, tangentReflect.p0, tangent.p0, coords);
+    addCap(p0, dist0, right.p0, left.p0, angle + Math.PI, Math.PI - offset, coords);
     
     coords.closeRing();
+    //-- A positive radius may round to a single point at both tangents.
+    if (coords.size() < 4)
+      return null;
     
     Coordinate[] pts = coords.toCoordinateArray();
     Polygon polygon = geomFactory.createPolygon(pts);
@@ -322,16 +342,6 @@ public class VariableBuffer {
     return polygon;
   }
 
-  private LineSegment reflect(LineSegment seg, Coordinate p0, Coordinate p1, double dist0) {
-    LineSegment line = new LineSegment(p0, p1);
-    Coordinate r0 = line.reflect(seg.p0);
-    Coordinate r1 = line.reflect(seg.p1);
-    //-- avoid numeric jitter if first distance is zero (second dist must be > 0)
-    if (dist0 == 0)
-      r0 = p0.copy();
-    return new LineSegment(r0, r1);
-  }
-  
   /**
    * Returns a circular polygon.
    * 
@@ -353,8 +363,8 @@ public class VariableBuffer {
   }
 
   /**
-   * Adds a semi-circular cap CCW around the point p.
-   * <>p>
+   * Adds a clockwise cap around the point p.
+   * <p>
    * The vertices in caps are generated at fixed angles around a point.
    * This allows caps at the same point to share vertices,
    * which reduces artifacts when the segment buffers are merged.
@@ -363,15 +373,37 @@ public class VariableBuffer {
    * @param r the cap radius
    * @param t1 the starting point of the cap
    * @param t2 the ending point of the cap
+   * @param axis the outward direction of the cap
+   * @param halfAngle the angle from the axis to either tangent radius
    * @param coords the coordinate list to add to
    */
-  private void addCap(Coordinate p, double r, Coordinate t1, Coordinate t2, CoordinateList coords) {
+  private void addCap(Coordinate p, double r, Coordinate t1, Coordinate t2,
+      double axis, double halfAngle, CoordinateList coords) {
     //-- if radius is zero just copy the vertex
     if (r == 0) {
       coords.add(p.copy(), false);
       return;
     }
     
+    // The middle sample rises r * (1 - cos(step)) above the chord
+    // joining its neighbours. If rounding can erase this rise, use a
+    // coarser common angular grid, including for the tangent endpoints.
+    double grid = Math.max(Math.ulp(p.x), Math.ulp(p.y));
+    if (r * (1 - Math.cos(capAngle(1))) <= grid) {
+      if (isFlat(p, r)) {
+        coords.add(t1, false);
+        coords.add(t2, false);
+        return;
+      }
+      double step = capAngle(1);
+      while (step < Math.PI / 2 && r * (1 - Math.cos(step)) <= grid)
+        step *= 2;
+      int first = (int) Math.round((axis + halfAngle) / step);
+      int last = (int) Math.round((axis - halfAngle) / step);
+      for (int i = first; i >= last; i--)
+        coords.add(projectPolar(p, r, i * step), false);
+      return;
+    }
     coords.add(t1, false);
     
     double angStart = Angle.angle(p, t1);
@@ -459,48 +491,13 @@ public class VariableBuffer {
   /**
    * Computes the two circumference points defining the outer tangent line
    * between two circles.
-   * The tangent line may be null if one circle mostly overlaps the other.
-   * <p>
-   * For the algorithm see <a href='https://en.wikipedia.org/wiki/Tangent_lines_to_circles#Outer_tangent'>Wikipedia</a>.
-   * 
-   * @param c1 the centre of circle 1
-   * @param r1 the radius of circle 1
-   * @param c2 the centre of circle 2
-   * @param r2 the center of circle 2
-   * @return the outer tangent line segment, or null if none exists
    */
-  private static LineSegment outerTangent(Coordinate c1, double r1, Coordinate c2, double r2) {
-    /**
-     * If distances are inverted then flip to compute and flip result back.
-     */
-    if (r1 > r2) {
-      LineSegment seg = outerTangent(c2, r2, c1, r1);
-      return new LineSegment(seg.p1, seg.p0);
-    }
-    double x1 = c1.getX();
-    double y1 = c1.getY();
-    double x2 = c2.getX();
-    double y2 = c2.getY();
-    // TODO: handle r1 == r2?
-    double a3 = - Math.atan2(y2 - y1, x2 - x1);
-    
-    double dr = r2 - r1;
-    double d = Math.sqrt((x2 - x1)*(x2 - x1) + (y2 - y1)*(y2 - y1));
-    
-    double a2 = Math.asin(dr / d);
-    // check if no tangent exists
-    if (Double.isNaN(a2))
-      return null;
-    
-    double a1 = a3 - a2;
-    
-    double aa = Math.PI/2 - a1;
-    double x3 = x1 + r1 * Math.cos(aa);
-    double y3 = y1 + r1 * Math.sin(aa);
-    double x4 = x2 + r2 * Math.cos(aa);
-    double y4 = y2 + r2 * Math.sin(aa);
-    
-    return new LineSegment(x3, y3, x4, y4);
+  private static LineSegment outerTangent(Coordinate c1, double r1,
+      Coordinate c2, double r2, double angle) {
+    double dx = Math.cos(angle);
+    double dy = Math.sin(angle);
+    return new LineSegment(c1.x + r1 * dx, c1.y + r1 * dy,
+        c2.x + r2 * dx, c2.y + r2 * dy);
   }
 
 
